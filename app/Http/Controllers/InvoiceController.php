@@ -36,6 +36,7 @@ use Throwable;
 use App\Models\HospitalRoom;
 use App\Models\HospitalWard;
 use Illuminate\Support\Facades\Log;
+use App\Services\BillRequestTaxConversion;
 
 class InvoiceController extends Controller
 {
@@ -4902,6 +4903,21 @@ class InvoiceController extends Controller
         if (strtolower((string)$invoice->invoice_type) === 'tax') {
             return back()->withErrors(['convert' => 'This invoice is already a Tax invoice.']);
         }
+
+
+        if ($fromType === 'quotation' && $invoice->bil_request_id) {
+            $billRequest = BillRequest::findOrFail($invoice->bil_request_id);
+            $business = Business::findOrFail($bid);
+
+            $converted = DB::transaction(fn () => app(BillRequestTaxConversion::class)
+                ->convert($billRequest, $business, (int) $r->user()->id, $stock));
+
+            abort_if(!$converted, 422, 'Linked quotation could not be converted.');
+
+            return redirect()->route('invoices.edit', $converted->id)
+                ->with('success', 'Converted to Tax invoice successfully.');
+        }
+
 
         // ✅ Prevent double conversion
         if (!empty($invoice->converted_at)) {

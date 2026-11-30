@@ -29,6 +29,8 @@ use App\Models\PatientVisit;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
+use App\Models\BillRequest;
+use App\Services\BillRequestTaxConversion;
 
 class InvoiceController extends Controller
 {
@@ -3660,6 +3662,22 @@ class InvoiceController extends Controller
         $fromType = strtolower((string)$invoice->invoice_type);
         if (!in_array($fromType, ['quotation','proforma'], true)) {
             return response()->json(['ok'=>false,'message'=>'Only quotation/proforma can be converted'], 422);
+        }
+
+        if ($fromType === 'quotation' && $invoice->bil_request_id) {
+            $billRequest = BillRequest::findOrFail($invoice->bil_request_id);
+            $business = Business::findOrFail($bid);
+
+            $converted = DB::transaction(fn () => app(BillRequestTaxConversion::class)
+                ->convert($billRequest, $business, (int) $request->user()->id, $this->stock));
+
+            abort_if(!$converted, 422, 'Linked quotation could not be converted.');
+
+            return response()->json([
+                'ok' => true,
+                'message' => 'Converted to tax',
+                'invoice' => $converted->fresh(['client', 'items', 'business']),
+            ]);
         }
 
         $biz = Business::findOrFail($bid);

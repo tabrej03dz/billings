@@ -5,7 +5,7 @@ namespace App\Services;
 use App\Models\BillRequest;
 use App\Models\Business;
 use App\Models\Invoice;
-use RuntimeException;
+use Illuminate\Validation\ValidationException;
 
 class BillRequestTaxConversion
 {
@@ -15,9 +15,13 @@ class BillRequestTaxConversion
             && $businessId === (int) config('services.bill_request_invoice.business_id');
     }
 
-    // Both controllers call this inside their existing DB transaction.
-    public function convert(BillRequest $billRequest, Business $business, int $userId): Invoice
-    {
+    // Call this method inside a DB transaction.
+    public function convert(
+        BillRequest $billRequest,
+        Business $business,
+        int $userId,
+        ?StockService $stock = null
+    ): ?Invoice {
         $billRequest = BillRequest::query()
             ->lockForUpdate()
             ->findOrFail($billRequest->id);
@@ -26,25 +30,57 @@ class BillRequestTaxConversion
             ->where('business_id', $business->id)
             ->where('bil_request_id', (string) $billRequest->id);
 
-        $taxInvoice = (clone $linkedInvoices)->where('invoice_type', 'tax')->first();
+        $taxInvoice = (clone $linkedInvoices)
+            ->where('invoice_type', 'tax')
+            ->first();
+
         if ($taxInvoice) {
             return $taxInvoice;
         }
 
-        $invoice = $linkedInvoices->where('invoice_type', 'quotation')
+        $invoice = $linkedInvoices
+            ->where('invoice_type', 'quotation')
             ->lockForUpdate()
             ->first();
 
-        if (!$invoice || (float) $invoice->total <= 0 || !$invoice->items()->exists()) {
-            throw new RuntimeException('Is business ke liye valid Bill Request quotation nahi mila.');
+        $payload = json_decode($billRequest->full_payload ?? '', true) ?: [];
+
+        if (!$invoice) {
+            $hasLinkedInvoice = Invoice::withoutGlobalScope('business')
+                ->where('bil_request_id', (string) $billRequest->id)
+                ->exists();
+
+            if ($hasLinkedInvoice || !empty($payload['items']) || self::appliesTo((int) $business->id)) {
+                throw ValidationException::withMessages([
+                    'convert' => 'Selected business mein is Bill Request ki quotation nahi mili.',
+                ]);
+            }
+
+            return null;
+        }
+
+        if ((float) $invoice->total <= 0 || !$invoice->items()->exists()) {
+            throw ValidationException::withMessages([
+                'convert' => 'Quotation ka total aur items verify karein.',
+            ]);
         }
 
         $total = round((float) $invoice->total, 2);
         $paymentData = [];
+        $hasPayments = $invoice->payments()->exists();
 
-        // Keep any payment already recorded against this quotation.
-        if (!$invoice->payments()->exists() && (float) $invoice->received_amount <= 0) {
-            $payload = json_decode($billRequest->full_payload ?? '', true) ?: [];
+        if ($hasPayments && (float) $invoice->received_amount <= 0) {
+            $paid = round((float) $invoice->payments()->sum('received_total'), 2);
+
+            if ($paid > 0) {
+                $paymentData = [
+                    'received_amount' => $paid,
+                    'balance' => max(0, round($total - $paid, 2)),
+                ];
+            }
+        }
+
+        if (!$hasPayments && (float) $invoice->received_amount <= 0) {
             $sourceAmount = array_key_exists('source_payment_amount', $payload)
                 ? $payload['source_payment_amount']
                 : $billRequest->payment_amount;
@@ -52,14 +88,13 @@ class BillRequestTaxConversion
             $received = round((float) ($sourceAmount ?? 0), 2);
 
             if ($received < 0 || $received > $total) {
-                throw new RuntimeException('Bill Request payment amount quotation total se verify karein.');
+                throw ValidationException::withMessages([
+                    'convert' => 'Bill Request ka payment amount quotation total se verify karein.',
+                ]);
             }
 
-            $method = $received > 0
-                ? strtolower(trim((string) $billRequest->payment_method))
-                : null;
-
             if ($received > 0) {
+                $method = strtolower(trim((string) $billRequest->payment_method));
                 $method = match ($method) {
                     'online', 'neft', 'rtgs', 'imps', 'bank transfer', 'bank_transfer' => 'bank',
                     default => $method,
@@ -70,7 +105,9 @@ class BillRequestTaxConversion
                     'upi', 'bank' => 'online_amount',
                     'card' => 'card_amount',
                     'cheque' => 'cheque_amount',
-                    default => throw new RuntimeException('Bill Request ka payment method verify karein.'),
+                    default => throw ValidationException::withMessages([
+                        'convert' => 'Bill Request ka payment method verify karein.',
+                    ]),
                 };
 
                 $invoice->payments()->create([
@@ -85,13 +122,13 @@ class BillRequestTaxConversion
                     'paid_at' => $billRequest->payment_date ?? now(),
                     'notes' => 'Payment imported from Bill Request',
                 ]);
-            }
 
-            $paymentData = [
-                'received_amount' => $received,
-                'balance' => round($total - $received, 2),
-                'payment_method' => $method,
-            ];
+                $paymentData = [
+                    'received_amount' => $received,
+                    'balance' => round($total - $received, 2),
+                    'payment_method' => $method,
+                ];
+            }
         }
 
         $date = now()->toDateString();
@@ -108,7 +145,12 @@ class BillRequestTaxConversion
             ...$paymentData,
         ]);
 
+        if ($stock) {
+            $stock->recordSale($invoice->load('items'));
+        }
+
         $api = json_decode($billRequest->api_response ?? '', true) ?: [];
+
         $billRequest->update([
             'status' => 'processed',
             'remarks' => 'Quotation converted to Tax Invoice: ' . $number,

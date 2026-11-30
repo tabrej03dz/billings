@@ -500,22 +500,17 @@ class BillRequestController extends Controller
                     $idempotencyKey
                 ) {
 
-                    $specialBusinessId = (int) config('services.bill_request_invoice.business_id');
+                    $existingBillRequest = BillRequest::query()
+                        ->lockForUpdate()
+                        ->findOrFail($existingBillRequest->id);
 
-                    if ($specialBusinessId > 0) {
-                        $existingBillRequest = BillRequest::query()
-                            ->lockForUpdate()
-                            ->findOrFail($existingBillRequest->id);
+                    $invoice = Invoice::withoutGlobalScope('business')
+                        ->where('bil_request_id', (string) $existingBillRequest->id)
+                        ->where('invoice_type', 'tax')
+                        ->first();
 
-                        $invoice = Invoice::withoutGlobalScope('business')
-                            ->where('business_id', $specialBusinessId)
-                            ->where('bil_request_id', (string) $existingBillRequest->id)
-                            ->where('invoice_type', 'tax')
-                            ->first();
-
-                        if ($invoice) {
-                            return;
-                        }
+                    if ($invoice) {
+                        return;
                     }
                     $existingBillRequest->update([
                         'source_software'        => $sourceSoftware,
@@ -1411,28 +1406,26 @@ class BillRequestController extends Controller
     {
         $bid = $request->business_id;
         $userId = $request->user_id;
-        $isSpecialBusiness = BillRequestTaxConversion::appliesTo((int) $bid);
+        $user = $request->user();
 
-        if ($isSpecialBusiness) {
-            $user = $request->user();
-
-            abort_unless(
-                $user->can('create invoice')
-                && (
-                    $user->hasAnyRole(['super admin', 'super_admin', 'superadmin'])
-                    || $user->businesses()->where('businesses.id', $bid)->exists()
-                ),
-                403
-            );
-        }
+        abort_unless(
+            $user->can('create invoice')
+            && (
+                $user->hasAnyRole(['super admin', 'super_admin', 'superadmin'])
+                || $user->businesses()->where('businesses.id', $bid)->exists()
+            ),
+            403
+        );
 
         try {
-            $invoice = DB::transaction(function () use ($billRequest, $bid, $userId, $isSpecialBusiness) {
+            $invoice = DB::transaction(function () use ($billRequest, $bid, $userId) {
                 $business = Business::withoutGlobalScopes()->findOrFail($bid);
 
-                if ($isSpecialBusiness) {
-                    return app(BillRequestTaxConversion::class)
-                        ->convert($billRequest, $business, (int) auth()->id());
+                $linkedInvoice = app(BillRequestTaxConversion::class)
+                    ->convert($billRequest, $business, (int) auth()->id());
+
+                if ($linkedInvoice) {
+                    return $linkedInvoice;
                 }
 
                 $client = null;
