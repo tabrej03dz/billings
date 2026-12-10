@@ -1509,6 +1509,34 @@
             </flux:navlist>
         @endcan
 
+
+        @if($user?->hasAnyRole(['super admin', 'super_admin']) && !session()->has('impersonator_id'))
+            <flux:navlist variant="outline">
+                <flux:navlist.group class="grid">
+                    <flux:navlist.item
+                        :href="route('business-stats.index')"
+                        :current="request()->routeIs('business-stats.*')"
+                        wire:navigate
+                    >
+                        {{ __('Business Stats') }}
+
+                        <x-slot:icon>
+                            <svg xmlns="http://www.w3.org/2000/svg"
+                                class="h-5 w-5"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.8"
+                                viewBox="0 0 24 24"
+                                aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M3 3v18h18M7 16v-4m5 4V8m5 8V5" />
+                            </svg>
+                        </x-slot:icon>
+                    </flux:navlist.item>
+                </flux:navlist.group>
+            </flux:navlist>
+        @endif
+
         {{-- ============================================================= --}}
         {{-- IMPERSONATION --}}
         {{-- ============================================================= --}}

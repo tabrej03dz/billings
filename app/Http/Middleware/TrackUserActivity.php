@@ -238,7 +238,15 @@ class TrackUserActivity
             return false;
         }
 
-        if ($request->is('super-admin/user-activity*')) {
+        // if ($request->is('super-admin/user-activity*')) {
+        //     return false;
+        // }
+
+        if (
+            $request->is('super-admin/user-activity*') ||
+            $request->routeIs('business-stats.*') ||
+            $request->session()->get('impersonation_source') === 'business-stats'
+        ) {
             return false;
         }
 

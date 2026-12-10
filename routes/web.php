@@ -45,6 +45,7 @@ use App\Http\Controllers\CaReportController;
 use App\Http\Controllers\EwayBillController;
 use App\Http\Controllers\PlanPaymentLinkController;
 use App\Http\Controllers\SalesReturnController;
+use App\Http\Controllers\BusinessStatsController;
 
 // frontend web routes:::::
 
@@ -320,6 +321,20 @@ Route::post('/register/store', [RegisterController::class, 'store'])->name('regi
 Route::get('dashboard', [\App\Http\Controllers\DashboardController::class, 'index'])
     ->middleware(['auth', 'verified'])
     ->name('dashboard');
+
+
+    Route::middleware(['auth', 'verified', 'role:super admin|super_admin'])
+    ->prefix('super-admin/business-stats')
+    ->name('business-stats.')
+    ->group(function () {
+        Route::get('/', [BusinessStatsController::class, 'index'])
+            ->name('index');
+
+        Route::post('/{selectedBusiness}/login-as/{user}', [
+            UserController::class,
+            'impersonateBusiness',
+        ])->name('login-as');
+    });
 
 
 Route::post('/metal-rates/today', [\App\Http\Controllers\MetalRateController::class, 'storeToday'])

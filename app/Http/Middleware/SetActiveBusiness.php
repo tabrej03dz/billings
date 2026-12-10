@@ -42,6 +42,13 @@ class SetActiveBusiness
             // (b) request cycle ke liye user object par set (runtime use)
             $user->current_business_id = (int) $active;
 
+
+            if ($request->session()->get('impersonation_source') === 'business-stats') {
+                $user->syncOriginalAttribute('current_business_id');
+
+                return $next($request);
+            }
+
             // (c) OPTIONAL: agar users table me column hai to persist bhi कर दो
             if (schema_has_column('users', 'current_business_id')) {
                 // avoid unnecessary writes

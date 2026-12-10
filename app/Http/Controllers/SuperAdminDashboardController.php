@@ -9,9 +9,6 @@ use App\Models\UserPlan;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use App\Models\Client;
-use App\Models\Invoice;
-use App\Models\Item;
 
 class SuperAdminDashboardController extends Controller
 {
@@ -294,36 +291,7 @@ class SuperAdminDashboardController extends Controller
             ->limit(10)
             ->get();
 
-
-        $businessActivity = Business::query()
-            ->select('businesses.id', 'businesses.name')
-            ->selectSub(
-                Invoice::withoutBusinessScope()
-                    ->selectRaw('COUNT(*)')
-                    ->whereColumn('invoices.business_id', 'businesses.id')
-                    ->where('invoices.invoice_type', 'tax'),
-                'invoices_count'
-            )
-            ->selectSub(
-                Item::withoutBusinessScope()
-                    ->selectRaw('COUNT(*)')
-                    ->whereColumn('items.business_id', 'businesses.id'),
-                'items_count'
-            )
-            ->selectSub(
-                Client::withoutBusinessScope()
-                    ->selectRaw('COUNT(*)')
-                    ->whereColumn('clients.business_id', 'businesses.id')
-                    ->where('clients.is_save', true)
-                    ->whereIn('clients.party_type', ['client', 'both']),
-                'clients_count'
-            )
-            ->orderBy('businesses.name')
-            ->orderBy('businesses.id')
-            ->get();
-
         return view('super-admin-dashboard', compact(
-            'businessActivity',
             'today',
             'totalBusinesses',
             'totalUsers',

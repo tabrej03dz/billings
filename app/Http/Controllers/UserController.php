@@ -550,72 +550,98 @@ class UserController extends Controller
 
 
     public function impersonate(User $user)
-    {
-        $admin = auth()->user();
+{
+    $admin = auth()->user();
 
-        abort_if(!$admin, 403);
+    abort_unless(
+        $admin && ($admin->hasRole('super admin') || $admin->can('view all users')),
+        403
+    );
 
-        // Sirf super admin ya view all users permission wale ko allow
-        abort_if(
-            !$admin->hasRole('super admin') && !$admin->can('view all users'),
-            403,
-            'You are not allowed to login as this user.'
-        );
+    return $this->startImpersonation($admin, $user);
+}
 
-        // Khud ke account me login as na kare
-        abort_if($admin->id === $user->id, 403, 'You cannot impersonate yourself.');
+public function impersonateBusiness(Business $selectedBusiness, User $user)
+{
+    $admin = auth()->user();
 
-        // Deleted user me login na ho
-        abort_if(method_exists($user, 'trashed') && $user->trashed(), 403, 'Cannot impersonate deleted user.');
+    abort_unless(
+        $admin && $admin->hasAnyRole(['super admin', 'super_admin']),
+        403
+    );
 
-        // Super admin kisi dusre super admin me login na kare
-        abort_if($user->hasRole('super admin'), 403, 'Cannot impersonate super admin user.');
+    abort_unless(
+        $selectedBusiness->owners()->where('users.id', $user->id)->exists(),
+        403,
+        'This user is no longer an owner of the selected business.'
+    );
 
-        session([
-            'impersonator_id' => $admin->id,
-            'impersonator_name' => $admin->name,
-            'previous_active_business_id' => session('active_business_id'),
-        ]);
+    return $this->startImpersonation($admin, $user, $selectedBusiness);
+}
 
-        // Target user ka active business set kar do
-        $activeBusinessId = $user->current_business_id
-            ?? $user->businesses()->value('businesses.id');
+private function startImpersonation(User $admin, User $user, ?Business $business = null)
+{
+    abort_if(session()->has('impersonator_id'), 403, 'Exit the current user first.');
+    abort_if($admin->is($user), 403, 'You cannot impersonate yourself.');
+    abort_if($user->trashed(), 403, 'Cannot impersonate a deleted user.');
+    abort_if(
+        $user->hasAnyRole(['super admin', 'super_admin', 'superadmin']),
+        403,
+        'Cannot impersonate a Super Admin.'
+    );
 
-        if ($activeBusinessId) {
-            session(['active_business_id' => $activeBusinessId]);
-        } else {
-            session()->forget('active_business_id');
-        }
+    $activeBusinessId = $business?->id
+        ?? $user->current_business_id
+        ?? $user->businesses()->value('businesses.id');
 
-        Auth::login($user);
+    session([
+        'impersonator_id' => $admin->id,
+        'impersonator_name' => $admin->name,
+        'previous_active_business_id' => session('active_business_id'),
+        'impersonation_source' => $business ? 'business-stats' : 'users',
+    ]);
 
-        return redirect()->route('dashboard')
-            ->with('success', 'You are now logged in as ' . $user->name);
+    Auth::login($user);
+    session()->regenerateToken();
+
+    if ($activeBusinessId) {
+        session(['active_business_id' => (int) $activeBusinessId]);
+    } else {
+        session()->forget('active_business_id');
     }
 
+    return redirect()->route('dashboard')
+        ->with('success', 'You are now logged in as ' . $user->name);
+}
 
-    public function exitImpersonate()
-    {
-        abort_if(!session()->has('impersonator_id'), 403, 'No impersonation session found.');
+public function exitImpersonate()
+{
+    abort_unless(session()->has('impersonator_id'), 403);
 
-        $admin = User::findOrFail(session('impersonator_id'));
+    $admin = User::findOrFail(session('impersonator_id'));
+    $previousBusinessId = session('previous_active_business_id');
+    $returnRoute = session('impersonation_source') === 'business-stats'
+        ? 'business-stats.index'
+        : 'users.index';
 
-        Auth::login($admin);
+    Auth::login($admin);
+    session()->regenerateToken();
 
-        if (session()->has('previous_active_business_id')) {
-            session(['active_business_id' => session('previous_active_business_id')]);
-        } else {
-            session()->forget('active_business_id');
-        }
-
-        session()->forget([
-            'impersonator_id',
-            'impersonator_name',
-            'previous_active_business_id',
-        ]);
-
-        return redirect()->route('users.index')
-            ->with('success', 'You are back to your super admin account.');
+    if ($previousBusinessId) {
+        session(['active_business_id' => $previousBusinessId]);
+    } else {
+        session()->forget('active_business_id');
     }
+
+    session()->forget([
+        'impersonator_id',
+        'impersonator_name',
+        'previous_active_business_id',
+        'impersonation_source',
+    ]);
+
+    return redirect()->route($returnRoute)
+        ->with('success', 'You are back to your admin account.');
+}
 
 }
