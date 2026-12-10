@@ -59,9 +59,13 @@ class BusinessStatsController extends Controller
                 'last_active_at'
             )
             ->withCasts(['last_active_at' => 'datetime'])
-            ->orderBy('businesses.name')
-            ->orderBy('businesses.id')
-            ->get();
+                ->orderByDesc('invoices_count')
+                ->orderByDesc('items_count')
+                ->orderByDesc('clients_count')
+                ->orderByDesc('last_active_at')
+                ->orderBy('businesses.name')
+                ->orderBy('businesses.id')
+                ->get();
 
         return view('business-stats.index', compact('businesses'));
     }
