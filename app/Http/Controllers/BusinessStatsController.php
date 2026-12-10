@@ -24,10 +24,9 @@ class BusinessStatsController extends Controller
         $businesses = Business::query()
             ->select('businesses.id', 'businesses.name')
             ->with([
-                'owners' => fn ($query) => $query
+                'loginUsers' => fn ($query) => $query
                     ->select('users.id', 'users.name')
-                    ->whereDoesntHave('roles', $superAdminRole)
-                    ->orderBy('users.id'),
+                    ->limit(1),
             ])
             ->selectSub(
                 Invoice::withoutBusinessScope()
@@ -65,7 +64,7 @@ class BusinessStatsController extends Controller
                 ->orderByDesc('last_active_at')
                 ->orderBy('businesses.name')
                 ->orderBy('businesses.id')
-                ->get();
+                ->paginate(25);
 
         return view('business-stats.index', compact('businesses'));
     }

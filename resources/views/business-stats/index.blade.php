@@ -6,7 +6,7 @@
             </h1>
 
             <p class="mt-1 text-sm text-slate-500 dark:text-neutral-400">
-                {{ number_format($businesses->count()) }} businesses · All-time totals
+                {{ number_format($businesses->total()) }} businesses · All-time totals
             </p>
 
             @if(session('success'))
@@ -32,7 +32,7 @@
                 <tbody class="divide-y divide-slate-100 text-slate-700 dark:divide-neutral-800 dark:text-neutral-200">
                     @forelse($businesses as $business)
                         @php
-                            $owner = $business->owners->first();
+                            $loginUser = $business->loginUsers->first();
                             $lastActive = $business->last_active_at;
                         @endphp
 
@@ -70,24 +70,27 @@
                             </td>
 
                             <td class="px-5 py-4">
-                                @if($owner)
+                                @if($loginUser)
                                     <form method="POST"
-                                          action="{{ route('business-stats.login-as', [
-                                              'selectedBusiness' => $business->id,
-                                              'user' => $owner->id,
-                                          ]) }}"
-                                          onsubmit="return confirm('Log in as this business owner?');">
+                                        action="{{ route('business-stats.login-as', [
+                                            'selectedBusiness' => $business->id,
+                                            'user' => $loginUser->id,
+                                        ]) }}"
+                                        onsubmit="return confirm('Log in as this business user?');">
                                         @csrf
-                                        <button type="submit" class="whitespace-nowrap rounded-lg bg-indigo-600 px-3 py-1.5 font-semibold text-white hover:bg-indigo-700">
+
+                                        <button type="submit"
+                                                class="whitespace-nowrap rounded-lg bg-indigo-600 px-3 py-1.5 font-semibold text-white hover:bg-indigo-700">
                                             Login As
                                         </button>
+
                                         <span class="mt-1 block text-xs text-slate-500 dark:text-neutral-400">
-                                            {{ $owner->name }}
+                                            {{ $loginUser->name }}
                                         </span>
                                     </form>
                                 @else
                                     <span class="text-slate-500 dark:text-neutral-400">
-                                        No eligible owner
+                                        No eligible linked user
                                     </span>
                                 @endif
                             </td>
@@ -102,5 +105,10 @@
                 </tbody>
             </table>
         </div>
+        @if($businesses->hasPages())
+            <div class="border-t border-slate-200 px-5 py-4 dark:border-neutral-700">
+                {{ $businesses->links() }}
+            </div>
+        @endif
     </section>
 </x-layouts.app>

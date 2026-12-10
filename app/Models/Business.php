@@ -24,6 +24,19 @@ class Business extends Model
             ->withTimestamps();
     }
 
+    public function loginUsers()
+    {
+        return $this->users()
+            ->whereDoesntHave('roles', function ($query) {
+                $query->whereIn('roles.name', [
+                    'super admin',
+                    'super_admin',
+                    'superadmin',
+                ]);
+            })
+            ->orderBy('business_user.id');
+    }
+
     public function charteredAccountants()
     {
         return $this->belongsToMany(User::class, 'business_ca_assignments', 'business_id', 'user_id')

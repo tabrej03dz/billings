@@ -570,13 +570,15 @@ public function impersonateBusiness(Business $selectedBusiness, User $user)
         403
     );
 
+    $firstUser = $selectedBusiness->loginUsers()->first();
+
     abort_unless(
-        $selectedBusiness->owners()->where('users.id', $user->id)->exists(),
+        $firstUser?->is($user),
         403,
-        'This user is no longer an owner of the selected business.'
+        'The linked user has changed. Refresh Business Stats and try again.'
     );
 
-    return $this->startImpersonation($admin, $user, $selectedBusiness);
+    return $this->startImpersonation($admin, $firstUser, $selectedBusiness);
 }
 
 private function startImpersonation(User $admin, User $user, ?Business $business = null)
