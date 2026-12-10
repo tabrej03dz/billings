@@ -204,6 +204,11 @@ class PermissionController extends Controller
                 ->withInput();
         }
 
+        abort_if(
+            !$request->user()->hasRole('super admin', 'web')
+                && $permissions->contains('name', User::BUSINESS_USAGE_PERMISSION),
+            403
+        );
         $messages = [];
 
         /*
@@ -357,6 +362,11 @@ class PermissionController extends Controller
      */
     public function destroy(Permission $permission)
     {
+        abort_if(
+            $permission->name === User::BUSINESS_USAGE_PERMISSION
+                && !auth()->user()->hasRole('super admin', 'web'),
+            403
+        );
         $permission->delete();
 
         app()[\Spatie\Permission\PermissionRegistrar::class]

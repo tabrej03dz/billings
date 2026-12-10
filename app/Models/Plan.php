@@ -18,7 +18,9 @@ class Plan extends Model
             'plan_permissions',
             'plan_id',
             'permission_id'
-        )->withTimestamps();
+        )
+            ->where('permissions.name', '!=', User::BUSINESS_USAGE_PERMISSION)
+            ->withTimestamps();
     }
 
     public function userPlans()

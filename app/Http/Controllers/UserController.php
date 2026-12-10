@@ -334,6 +334,12 @@ class UserController extends Controller
             'roles.*' => ['string', 'exists:roles,name'],
         ]);
 
+        abort_if(
+            !$request->user()->hasRole('super admin', 'web')
+                && User::rolesGrantBusinessUsage($data['roles'] ?? []),
+            403
+        );
+
         DB::transaction(function () use ($data) {
             $user = User::create([
                 'name'     => $data['name'],
@@ -431,6 +437,15 @@ class UserController extends Controller
             'roles.*' => ['string', 'exists:roles,name'],
         ]);
 
+        abort_if(
+            !$request->user()->hasRole('super admin', 'web')
+                && (
+                    $user->hasBusinessUsageAccess()
+                    || User::rolesGrantBusinessUsage($data['roles'] ?? [])
+                ),
+            403
+        );
+
         DB::transaction(function () use ($data, $user) {
             $user->name  = $data['name'];
             $user->email = $data['email'];
@@ -500,6 +515,12 @@ class UserController extends Controller
         if (is_string($permission)) {
             $permission = Permission::findByName($permission);
         }
+
+        abort_if(
+            $permission->name === User::BUSINESS_USAGE_PERMISSION
+                && !auth()->user()->hasRole('super admin', 'web'),
+            403
+        );
 
         // remove permission
         $user->revokePermissionTo($permission);

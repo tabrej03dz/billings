@@ -10,6 +10,8 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
 
 class User extends Authenticatable
 {
@@ -17,6 +19,10 @@ class User extends Authenticatable
     use HasFactory, Notifiable;
     use HasRoles;
     use HasApiTokens, SoftDeletes;
+
+    use HasRoles {
+    syncPermissions as private syncSpatiePermissions;
+}
 
     /**
      * The attributes that are mass assignable.
@@ -48,6 +54,59 @@ class User extends Authenticatable
             'phone_verified_at' => 'datetime',
             'created_at' => 'datetime',
         ];
+    }
+
+
+    public const BUSINESS_USAGE_PERMISSION = 'view business usage';
+
+    public function hasBusinessUsageAccess(): bool
+    {
+        return $this->hasRole('super admin', 'web')
+            || $this->checkPermissionTo(self::BUSINESS_USAGE_PERMISSION, 'web');
+    }
+
+    public static function rolesGrantBusinessUsage(array $roles): bool
+    {
+        if ($roles === []) {
+            return false;
+        }
+
+        return Role::query()
+            ->where('guard_name', 'web')
+            ->whereIn('name', $roles)
+            ->where(function ($query) {
+                $query->where('name', 'super admin')
+                    ->orWhereHas('permissions', function ($permissions) {
+                        $permissions->where('name', self::BUSINESS_USAGE_PERMISSION)
+                            ->where('guard_name', 'web');
+                    });
+            })
+            ->exists();
+    }
+
+    public function syncPermissions(...$permissions)
+    {
+        $reportPermissionId = Permission::query()
+            ->where('name', self::BUSINESS_USAGE_PERMISSION)
+            ->where('guard_name', 'web')
+            ->value('id');
+
+        if (!$this->exists || $reportPermissionId === null) {
+            return $this->syncSpatiePermissions(...$permissions);
+        }
+
+        return $this->getConnection()->transaction(function () use ($permissions, $reportPermissionId) {
+            $permissionKey = config('permission.column_names.permission_pivot_key')
+                ?? 'permission_id';
+
+            $this->permissions()
+                ->wherePivot($permissionKey, '!=', $reportPermissionId)
+                ->detach();
+
+            $this->unsetRelation('permissions');
+
+            return $this->givePermissionTo(...$permissions);
+        });
     }
 
 

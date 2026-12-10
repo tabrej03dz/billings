@@ -81,6 +81,59 @@
             </a>
         </section>
 
+        <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-neutral-700 dark:bg-neutral-900">
+            <div class="border-b border-slate-200 p-5 dark:border-neutral-700">
+                <h2 id="business-activity-title" class="text-lg font-bold text-slate-900 dark:text-white">
+                    Business Activity
+                </h2>
+                <p class="mt-1 text-sm text-slate-500 dark:text-neutral-400">
+                    All-time totals for {{ $number($businessActivity->count()) }} businesses
+                </p>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table aria-labelledby="business-activity-title"
+                    class="min-w-full divide-y divide-slate-200 text-sm dark:divide-neutral-700">
+                    <thead class="bg-slate-50 text-xs font-bold uppercase text-slate-500 dark:bg-neutral-800 dark:text-neutral-400">
+                        <tr>
+                            <th scope="col" class="px-5 py-3 text-left">Business</th>
+                            <th scope="col" class="px-5 py-3 text-right">Invoices</th>
+                            <th scope="col" class="px-5 py-3 text-right">Items</th>
+                            <th scope="col" class="px-5 py-3 text-right">Saved Clients</th>
+                        </tr>
+                    </thead>
+
+                    <tbody class="divide-y divide-slate-100 dark:divide-neutral-800">
+                        @forelse($businessActivity as $business)
+                            <tr class="hover:bg-slate-50 dark:hover:bg-neutral-800">
+                                <th scope="row" class="px-5 py-4 text-left font-semibold text-slate-900 dark:text-white">
+                                    {{ $business->name }}
+                                    <span class="block text-xs font-normal text-slate-500 dark:text-neutral-400">
+                                        ID {{ $business->id }}
+                                    </span>
+                                </th>
+                                <td class="px-5 py-4 text-right tabular-nums">
+                                    {{ $number($business->invoices_count) }}
+                                </td>
+                                <td class="px-5 py-4 text-right tabular-nums">
+                                    {{ $number($business->items_count) }}
+                                </td>
+                                <td class="px-5 py-4 text-right tabular-nums">
+                                    {{ $number($business->clients_count) }}
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="4" class="px-5 py-10 text-center text-slate-500 dark:text-neutral-400">
+                                    No businesses found.
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
 
         {{-- BUSINESS & USER TREND --}}
         <section class="grid gap-6 xl:grid-cols-3">

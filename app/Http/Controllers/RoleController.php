@@ -82,6 +82,19 @@ class RoleController extends Controller
             'permissions.*' => ['string'],
         ]);
 
+        abort_if(
+            !$request->user()->hasRole('super admin', 'web')
+                && (
+                    $role->checkPermissionTo(User::BUSINESS_USAGE_PERMISSION, 'web')
+                    || in_array(
+                        User::BUSINESS_USAGE_PERMISSION,
+                        $data['permissions'] ?? [],
+                        true
+                    )
+                ),
+            403
+        );
+
         // Sync by names (Spatie supports names or ids)
         $role->syncPermissions($data['permissions'] ?? []);
 
