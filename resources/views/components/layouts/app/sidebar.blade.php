@@ -1538,18 +1538,6 @@
         @endif
 
 
-        @if($user?->hasAnyRole(['super admin', 'super_admin']) && !session()->has('impersonator_id'))
-            <flux:navlist variant="outline">
-                <flux:navlist.group class="grid">
-                    <flux:navlist.item
-                        :href="route('system-logs.index')"
-                        :current="request()->routeIs('system-logs.*')"
-                    >
-                        {{ __('System Logs') }}
-                    </flux:navlist.item>
-                </flux:navlist.group>
-            </flux:navlist>
-        @endif
 
         {{-- ============================================================= --}}
         {{-- IMPERSONATION --}}
@@ -2571,6 +2559,20 @@
                 <span>Uses/Activity</span>
             </a>
         @endrole
+
+
+        @if($user?->hasAnyRole(['super admin', 'super_admin']) && !session()->has('impersonator_id'))
+            <flux:navlist variant="outline">
+                <flux:navlist.group class="grid">
+                    <flux:navlist.item
+                        :href="route('system-logs.index')"
+                        :current="request()->routeIs('system-logs.*')"
+                    >
+                        {{ __('System Logs') }}
+                    </flux:navlist.item>
+                </flux:navlist.group>
+            </flux:navlist>
+        @endif
 
         <flux:spacer />
 
