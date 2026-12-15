@@ -1061,4 +1061,16 @@ Route::middleware(['auth'])->group(function () {
 //         'bold_readable' => is_readable($bold),
 //     ]);
 // });
+
+
+Route::middleware(['auth', 'verified', 'role:super admin|super_admin'])
+    ->withoutMiddleware([\App\Http\Middleware\TrackUserActivity::class])
+    ->prefix('logs')
+    ->name('system-logs.')
+    ->controller(\App\Http\Controllers\SystemLogController::class)
+    ->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/{file}/download', 'download')->name('download');
+        Route::post('/{file}/clear', 'clear')->name('clear');
+    });
 require __DIR__.'/auth.php';
