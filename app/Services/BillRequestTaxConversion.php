@@ -59,91 +59,22 @@ class BillRequestTaxConversion
             return null;
         }
 
-        if ((float) $invoice->total <= 0 || !$invoice->items()->exists()) {
-            throw ValidationException::withMessages([
-                'convert' => 'Quotation ka total aur items verify karein.',
-            ]);
-        }
 
-        $total = round((float) $invoice->total, 2);
-        $paymentData = [];
-        $hasPayments = $invoice->payments()->exists();
-
-        if ($hasPayments && (float) $invoice->received_amount <= 0) {
-            $paid = round((float) $invoice->payments()->sum('received_total'), 2);
-
-            if ($paid > 0) {
-                $paymentData = [
-                    'received_amount' => $paid,
-                    'balance' => max(0, round($total - $paid, 2)),
-                ];
-            }
-        }
-
-        if (!$hasPayments && (float) $invoice->received_amount <= 0) {
-            $sourceAmount = array_key_exists('source_payment_amount', $payload)
-                ? $payload['source_payment_amount']
-                : $billRequest->payment_amount;
-
-            $received = round((float) ($sourceAmount ?? 0), 2);
-
-            if ($received < 0 || $received > $total) {
-                throw ValidationException::withMessages([
-                    'convert' => 'Bill Request ka payment amount quotation total se verify karein.',
-                ]);
-            }
-
-            if ($received > 0) {
-                $method = strtolower(trim((string) $billRequest->payment_method));
-                $method = match ($method) {
-                    'online', 'neft', 'rtgs', 'imps', 'bank transfer', 'bank_transfer' => 'bank',
-                    default => $method,
-                };
-
-                $column = match ($method) {
-                    'cash' => 'cash_amount',
-                    'upi', 'bank' => 'online_amount',
-                    'card' => 'card_amount',
-                    'cheque' => 'cheque_amount',
-                    default => throw ValidationException::withMessages([
-                        'convert' => 'Bill Request ka payment method verify karein.',
-                    ]),
-                };
-
-                $invoice->payments()->create([
-                    'business_id' => $business->id,
-                    'client_id' => $invoice->client_id,
-                    'total_value' => $total,
-                    $column => $received,
-                    'received_total' => $received,
-                    'online_mode' => $column === 'online_amount' ? $method : null,
-                    'online_ref' => $billRequest->transaction_id,
-                    'bank_name' => $billRequest->bank,
-                    'paid_at' => $billRequest->payment_date ?? now(),
-                    'notes' => 'Payment imported from Bill Request',
-                ]);
-
-                $paymentData = [
-                    'received_amount' => $received,
-                    'balance' => round($total - $received, 2),
-                    'payment_method' => $method,
-                ];
-            }
-        }
 
         $date = now()->toDateString();
         $prefix = InvoiceNumber::previewPrefix($date, $business->invoice_base_prefix ?: 'INV');
         $number = InvoiceNumber::next((int) $business->id, $date, $prefix, 3, 'tax')['full'];
 
-        $invoice->update([
+        $invoice->fill([
             'invoice_type' => 'tax',
             'invoice_prefix' => $prefix,
             'invoice_number' => $number,
             'invoice_date' => $date,
             'pdf_url' => null,
             'updated_by' => $userId,
-            ...$paymentData,
         ]);
+
+        $this->markFullyPaid($invoice, $billRequest);
 
         if ($stock) {
             $stock->recordSale($invoice->load('items'));
@@ -164,6 +95,57 @@ class BillRequestTaxConversion
             ]), JSON_UNESCAPED_UNICODE),
         ]);
 
-        return $invoice;
+               return $invoice;
+    }
+
+    public function markFullyPaid(Invoice $invoice, BillRequest $billRequest): void
+    {
+        $total = round((float) $invoice->total, 2);
+
+        $method = strtolower(trim((string) (
+            $invoice->payment_method ?: $billRequest->payment_method
+        )));
+
+        $method = match ($method) {
+            'online', 'neft', 'rtgs', 'imps', 'bank transfer', 'bank_transfer' => 'bank',
+            default => $method,
+        };
+
+        $isOnline = in_array($method, ['upi', 'bank'], true);
+
+        $invoice->fill([
+            'received_amount' => $total,
+            'balance' => 0,
+            'payment_method' => $method !== '' ? $method : null,
+        ])->save();
+
+        $payment = $invoice->payments()
+            ->latest('id')
+            ->lockForUpdate()
+            ->first();
+
+        $paymentData = [
+            'business_id' => $invoice->business_id,
+            'client_id' => $invoice->client_id,
+            'total_value' => $total,
+            'received_total' => $total,
+            'cash_amount' => $method === 'cash' ? $total : 0,
+            'online_amount' => $isOnline ? $total : 0,
+            'card_amount' => $method === 'card' ? $total : 0,
+            'cheque_amount' => $method === 'cheque' ? $total : 0,
+            'credit_sales_excess_amount' => 0,
+            'advance_amount' => 0,
+            'online_mode' => $isOnline ? $method : null,
+            'online_ref' => $payment?->online_ref ?? $billRequest->transaction_id,
+            'bank_name' => $payment?->bank_name ?? $billRequest->bank,
+            'paid_at' => $payment?->paid_at ?? $billRequest->payment_date ?? now(),
+            'notes' => $payment?->notes ?? 'Marked fully paid on Bill Request conversion',
+        ];
+
+        if ($payment) {
+            $payment->update($paymentData);
+        } else {
+            $invoice->payments()->create($paymentData);
+        }
     }
 }
