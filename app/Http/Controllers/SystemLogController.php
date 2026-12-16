@@ -41,7 +41,10 @@ class SystemLogController extends Controller
         }
 
         if ($search !== '') {
-            $lines = array_filter($lines, fn ($line) => mb_stripos($line, $search) !== false);
+            $lines = array_filter($lines, fn (array $row) =>
+                mb_stripos($row['content'], $search) !== false
+                || mb_stripos($row['timestamp'] ?? '', $search) !== false
+            );
         }
 
         $lines = array_reverse($lines, true);
@@ -134,11 +137,23 @@ class SystemLogController extends Controller
         }
 
         $skipped = max(0, count($lines) - self::MAX_PREVIEW_LINES);
-        $lines = array_slice($lines, $skipped);
         $numberedLines = [];
+        $timestamp = null;
 
+        // Carry the entry timestamp to its stack trace and other continuation lines.
         foreach ($lines as $index => $line) {
-            $numberedLines[$index + $skipped + 1] = rtrim($line, "\r");
+            $content = rtrim($line, "\r");
+
+            if (preg_match('/^\[(\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?)\]/', $content, $matches)) {
+                $timestamp = $matches[1];
+            }
+
+            if ($index >= $skipped) {
+                $numberedLines[$index + 1] = [
+                    'timestamp' => $timestamp,
+                    'content' => $content,
+                ];
+            }
         }
 
         return [$numberedLines, $offset > 0 || $skipped > 0];

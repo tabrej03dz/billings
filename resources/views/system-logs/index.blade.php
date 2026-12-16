@@ -76,19 +76,23 @@
                             <thead class="border-b border-zinc-200 dark:border-zinc-700">
                                 <tr>
                                     <th scope="col" class="w-28 px-3 py-2">{{ $partial ? 'Preview line' : 'Line number' }}</th>
+                                    <th scope="col" class="whitespace-nowrap px-3 py-2">Date &amp; Time</th>
                                     <th scope="col" class="px-3 py-2">Content</th>
                                 </tr>
                             </thead>
 
                             <tbody class="divide-y divide-zinc-200 dark:divide-zinc-700">
-                                @forelse ($rows as $number => $line)
+                                @forelse ($rows as $number => $row)
                                     <tr class="odd:bg-zinc-50 dark:odd:bg-zinc-900">
                                         <td class="px-3 py-2 align-top tabular-nums">{{ $number }}</td>
-                                        <td class="whitespace-pre-wrap break-all px-3 py-2 font-mono">{{ $line }}</td>
+                                        <td class="whitespace-nowrap px-3 py-2 align-top tabular-nums">
+                                            {{ $row['timestamp'] ?? '—' }}
+                                        </td>
+                                        <td class="whitespace-pre-wrap break-all px-3 py-2 font-mono">{{ $row['content'] }}</td>
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="2" class="px-3 py-4">
+                                        <td colspan="3" class="px-3 py-4">
                                             {{ $search === '' ? 'No lines to display.' : 'No matching lines.' }}
                                         </td>
                                     </tr>
