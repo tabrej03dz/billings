@@ -456,107 +456,76 @@
 
     {{-- ✅ Filters --}}
     <form method="GET"
-          action="{{ route('invoices.index') }}"
-          class="mb-4 grid gap-3 md:grid-cols-5 bg-gray-100 dark:bg-neutral-900 border border-gray-200 dark:border-neutral-700 rounded-lg p-3">
+        action="{{ route('invoices.index') }}"
+        class="mb-4 rounded-xl border border-gray-200 bg-white p-4 dark:border-neutral-700 dark:bg-neutral-900">
 
-        {{-- ✅ keep tab type on filter submit --}}
         <input type="hidden" name="type" value="{{ $activeType }}">
 
-        {{-- Search --}}
-        <div class="md:col-span-2 ">
-            <label class="block text-xs font-medium text-gray-600 dark:text-neutral-300 mb-1">
-                Search (Invoice / Client)
-            </label>
-            <input type="text" name="search"
-                   value="{{ request('search') }}"
-                   class="block w-full rounded-md border-gray-300 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100 text-sm focus:ring-blue-500 focus:border-blue-500"
-                   placeholder="Invoice no, client name...">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+            <div class="min-w-0 sm:col-span-2">
+                <label for="invoice-filter-search"
+                    class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-neutral-200">
+                    Search (Invoice / Client)
+                </label>
+                <input id="invoice-filter-search"
+                    type="search"
+                    name="search"
+                    value="{{ request('search') }}"
+                    placeholder="Invoice number or client name"
+                    class="block h-10 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 placeholder:text-gray-500 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-100 dark:placeholder:text-neutral-400">
+            </div>
+
+            <div class="min-w-0">
+                <label for="invoice-filter-from"
+                    class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-neutral-200">
+                    From date
+                </label>
+                <input id="invoice-filter-from"
+                    type="date"
+                    name="from_date"
+                    value="{{ request('from_date') }}"
+                    class="block h-10 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-100 dark:[color-scheme:dark]">
+            </div>
+
+            <div class="min-w-0">
+                <label for="invoice-filter-to"
+                    class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-neutral-200">
+                    To date
+                </label>
+                <input id="invoice-filter-to"
+                    type="date"
+                    name="to_date"
+                    value="{{ request('to_date') }}"
+                    class="block h-10 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-100 dark:[color-scheme:dark]">
+            </div>
+
+            <div class="min-w-0 sm:col-span-2 xl:col-span-1">
+                <label for="invoice-filter-status"
+                    class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-neutral-200">
+                    Payment status
+                </label>
+                <select id="invoice-filter-status"
+                        name="status"
+                        class="block h-10 w-full min-w-0 rounded-lg border border-gray-300 bg-white pl-3 pr-8 text-sm text-gray-900 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-100">
+                    <option value="">All Payment Status</option>
+                    <option value="pending" @selected(request('status') === 'pending')>All Pending</option>
+                    <option value="paid" @selected(request('status') === 'paid')>Paid</option>
+                    <option value="partial" @selected(request('status') === 'partial')>Partially Paid</option>
+                    <option value="unpaid" @selected(request('status') === 'unpaid')>Unpaid</option>
+                </select>
+            </div>
         </div>
 
-        {{-- From date --}}
-        <div>
-            <label class="block text-xs font-medium text-gray-600 dark:text-neutral-300 mb-1">
-                From date
-            </label>
-            <input type="date" name="from_date"
-                   value="{{ request('from_date') }}"
-                   class="block w-full rounded-md border-gray-300 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100 text-sm focus:ring-blue-500 focus:border-blue-500">
-        </div>
-
-        {{-- To date --}}
-        <div>
-            <label class="block text-xs font-medium text-gray-600 dark:text-neutral-300 mb-1">
-                To date
-            </label>
-            <input type="date" name="to_date"
-                   value="{{ request('to_date') }}"
-                   class="block w-full rounded-md border-gray-300 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100 text-sm focus:ring-blue-500 focus:border-blue-500">
-        </div>
-
-        <div>
-            <label class="block text-xs font-medium text-gray-600 dark:text-neutral-300 mb-1">
-                Status
-            </label>
-
-            <select
-                name="status"
-                class="block w-full rounded-md border-gray-300
-                    dark:border-neutral-700 dark:bg-neutral-800
-                    dark:text-neutral-100 text-sm
-                    focus:ring-blue-500 focus:border-blue-500"
-            >
-                <option value="">
-                    All Payment Status
-                </option>
-
-                <option
-                    value="pending"
-                    {{ request('status') === 'pending' ? 'selected' : '' }}
-                >
-                    All Pending
-                </option>
-
-                <option
-                    value="paid"
-                    {{ request('status') === 'paid' ? 'selected' : '' }}
-                >
-                    Paid
-                </option>
-
-                <option
-                    value="partial"
-                    {{ request('status') === 'partial' ? 'selected' : '' }}
-                >
-                    Partially Paid
-                </option>
-
-                <option
-                    value="unpaid"
-                    {{ request('status') === 'unpaid' ? 'selected' : '' }}
-                >
-                    Unpaid
-                </option>
-            </select>
-        </div>
-
-        {{-- Buttons --}}
-        <div class="md:col-span-5 flex items-center justify-between gap-2 pt-1">
+        <div class="mt-4 flex flex-wrap justify-end gap-2">
             <a href="{{ route('invoices.index', ['type' => $activeType]) }}"
-               class="inline-flex items-center px-3 py-1.5 rounded-md border border-red-300 dark:border-red-700 text-xs font-medium text-red-700 dark:text-red-600 hover:bg-gray-50 dark:hover:bg-grey-400">
+            class="inline-flex h-10 items-center justify-center rounded-lg border border-gray-300 px-4 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:border-neutral-600 dark:text-neutral-200 dark:hover:bg-neutral-800">
                 Reset
             </a>
 
-            <div class="flex items-center gap-2 text-green-600 font-bold dark:text-green-400">
-                {{-- <a href="{{ route('invoices.export', array_merge(request()->query(), ['type' => $activeType])) }}">
-
-                📄 Download Full Report
-                </a> --}}
-
-                <button type="submit"
-                        class="inline-flex items-center px-4 py-2 rounded-md bg-amber-600 text-white text-sm font-medium hover:bg-amber-700">
-                    Apply Filters
-                </button>
-            </div>
+            <button type="submit"
+                    class="inline-flex h-10 items-center justify-center rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700">
+                Apply Filters
+            </button>
         </div>
     </form>
 
