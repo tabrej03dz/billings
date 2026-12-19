@@ -106,18 +106,18 @@ class PurchaseBillAiService
     private function prompt(): string
     {
         return <<<'PROMPT'
-Read this supplier purchase invoice/bill carefully and return only the data required by the JSON schema.
+            Read this supplier purchase invoice/bill carefully and return only the data required by the JSON schema.
 
-Rules:
-1. Do not invent values. If a value is not visible, return null (or 0 only where schema requires a numeric default).
-2. invoice_date must be YYYY-MM-DD when a date is visible.
-3. tax_type must be "inter_state" when the bill uses IGST, otherwise "intra_state" when it uses CGST+SGST. If unclear, infer only from visible tax columns; otherwise use "intra_state".
-4. For every bill line, extract the actual printed item/product name, SKU/code if visible, quantity, unit, rate before GST, GST percentage, taxable amount and line total.
-5. gst_rate means the combined GST rate. Example: CGST 9% + SGST 9% => gst_rate 18.
-6. rate should be the per-unit taxable rate before GST whenever possible.
-7. Do not include freight/round-off/discount as an item unless it is clearly a stock item line.
-8. paid_amount should be null unless the bill explicitly shows an amount already paid. Do not assume the invoice total was paid.
-PROMPT;
+            Rules:
+            1. Do not invent values. If a value is not visible, return null (or 0 only where schema requires a numeric default).
+            2. invoice_date must be YYYY-MM-DD when a date is visible.
+            3. tax_type must be "inter_state" when the bill uses IGST, otherwise "intra_state" when it uses CGST+SGST. If unclear, infer only from visible tax columns; otherwise use "intra_state".
+            4. For every bill line, extract the actual printed item/product name, SKU/code if visible, quantity, unit, rate before GST, GST percentage, taxable amount and line total.
+            5. gst_rate means the combined GST rate. Example: CGST 9% + SGST 9% => gst_rate 18.
+            6. rate should be the per-unit taxable rate before GST whenever possible.
+            7. Do not include freight/round-off/discount as an item unless it is clearly a stock item line.
+            8. paid_amount should be null unless the bill explicitly shows an amount already paid. Do not assume the invoice total was paid.
+            PROMPT;
     }
 
     private function schema(): array
