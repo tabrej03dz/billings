@@ -111,9 +111,6 @@
                 <tbody class="bg-white divide-y divide-gray-200 dark:bg-neutral-900 dark:divide-neutral-700">
                 @forelse ($records as $r)
                     <tr>
-{{--                        <td class="px-6 py-3 font-medium text-gray-900 dark:text-white">--}}
-{{--                            {{ $r->name ?? '-' }}--}}
-{{--                        </td>--}}
                         <td class="px-6 py-3 font-medium text-gray-900 dark:text-white">
                             <div class="flex items-center gap-2">
                                 <span>{{ $r->name ?? '-' }}</span>
