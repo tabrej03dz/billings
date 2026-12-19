@@ -8,21 +8,12 @@
         @endif
 
         <div class="flex flex-wrap items-center justify-between gap-3">
-{{--            <div>--}}
-{{--                <h1 class="text-2xl font-bold text-gray-800 dark:text-white">Wish Log Details</h1>--}}
-{{--                <p class="text-sm text-gray-500 dark:text-gray-400">Log ID: #{{ $log->id }}</p>--}}
-{{--            </div>--}}
 
             <div class="flex items-center gap-2">
                 <a href="{{ route('birthday-wish-logs.index') }}"
                    class="inline-flex items-center px-4 py-2 text-sm font-medium text-gray-800 dark:text-white bg-gray-100 dark:bg-neutral-800 rounded-lg hover:bg-gray-200 dark:hover:bg-neutral-700 border border-gray-200 dark:border-gray-700">
                     Back
                 </a>
-
-{{--                <a href="{{ route('birthday-wish-logs.edit', $log->id) }}"--}}
-{{--                   class="inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700">--}}
-{{--                    Edit--}}
-{{--                </a>--}}
             </div>
         </div>
 

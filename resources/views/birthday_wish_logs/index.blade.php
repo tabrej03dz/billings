@@ -138,7 +138,6 @@
 
                         <td class="px-6 py-3 space-x-3">
                             <a href="{{ route('birthday-wish-logs.show', $log->id) }}" class="text-blue-600 hover:underline">View</a>
-{{--                            <a href="{{ route('birthday-wish-logs.edit', $log->id) }}" class="text-yellow-600 hover:underline">Edit</a>--}}
 
                             <form action="{{ route('birthday-wish-logs.destroy', $log->id) }}" method="POST" class="inline-block"
                                   onsubmit="return confirm('Delete this log?');">
