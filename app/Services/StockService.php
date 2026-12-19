@@ -433,49 +433,49 @@ class StockService
 
 
 
-/**
- * Restore stock for a sales return item.
- *
- * Call this inside a database transaction.
- */
-public function recordReturnStock(
-    \App\Models\SalesReturn $salesReturn,
-    \App\Models\SalesReturnItem $returnItem,
-    float $quantity
-): void {
-    $quantity = $this->qty($quantity);
+    /**
+     * Restore stock for a sales return item.
+     *
+     * Call this inside a database transaction.
+     */
+    public function recordReturnStock(
+        \App\Models\SalesReturn $salesReturn,
+        \App\Models\SalesReturnItem $returnItem,
+        float $quantity
+    ): void {
+        $quantity = $this->qty($quantity);
 
-    if ($quantity <= 0) {
-        return;
-    }
+        if ($quantity <= 0) {
+            return;
+        }
 
-    $item = Item::query()
-        ->where('business_id', $salesReturn->business_id)
-        ->findOrFail($returnItem->item_id);
+        $item = Item::query()
+            ->where('business_id', $salesReturn->business_id)
+            ->findOrFail($returnItem->item_id);
 
-    $existing = StockMovement::query()
-        ->where('business_id', $salesReturn->business_id)
-        ->where('item_id', $item->id)
-        ->where('reference_type', \App\Models\SalesReturnItem::class)
-        ->where('reference_id', $returnItem->id)
-        ->exists();
+        $existing = StockMovement::query()
+            ->where('business_id', $salesReturn->business_id)
+            ->where('item_id', $item->id)
+            ->where('reference_type', \App\Models\SalesReturnItem::class)
+            ->where('reference_id', $returnItem->id)
+            ->exists();
 
-    if ($existing) {
-        throw new \RuntimeException(
-            'Stock already restored for this return item.'
+        if ($existing) {
+            throw new \RuntimeException(
+                'Stock already restored for this return item.'
+            );
+        }
+
+        $this->createMovement(
+            itemId: (int) $item->id,
+            businessId: (int) $salesReturn->business_id,
+            qtyChange: $quantity,
+            type: 'sale_return',
+            reference: $returnItem,
+            note: 'Sales Return #' . $salesReturn->return_number
         );
+
+        $this->refreshItemStock($item);
     }
-
-    $this->createMovement(
-        itemId: (int) $item->id,
-        businessId: (int) $salesReturn->business_id,
-        qtyChange: $quantity,
-        type: 'sale_return',
-        reference: $returnItem,
-        note: 'Sales Return #' . $salesReturn->return_number
-    );
-
-    $this->refreshItemStock($item);
-}
 
 }
