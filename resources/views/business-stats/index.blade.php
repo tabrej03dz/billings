@@ -22,6 +22,10 @@
                     <tr>
                         <th scope="col" class="px-5 py-3 text-left">Business</th>
                         <th scope="col" class="px-5 py-3 text-right">Invoices</th>
+
+                        <th scope="col" class="px-5 py-3 text-right">Quotations</th>
+
+                        <th scope="col" class="px-5 py-3 text-right">Proforma</th>
                         <th scope="col" class="px-5 py-3 text-right">Items</th>
                         <th scope="col" class="px-5 py-3 text-right">Saved Clients</th>
                         <th scope="col" class="px-5 py-3 text-left">Last Active</th>
@@ -46,6 +50,14 @@
 
                             <td class="px-5 py-4 text-right tabular-nums">
                                 {{ number_format((int) $business->invoices_count) }}
+                            </td>
+
+                            <td class="px-5 py-4 text-right tabular-nums">
+                                {{ number_format((int) $business->quotations_count) }}
+                            </td>
+
+                            <td class="px-5 py-4 text-right tabular-nums">
+                                {{ number_format((int) $business->proformas_count) }}
                             </td>
                             <td class="px-5 py-4 text-right tabular-nums">
                                 {{ number_format((int) $business->items_count) }}
@@ -97,7 +109,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="px-5 py-10 text-center text-slate-500 dark:text-neutral-400">
+                            <td colspan="8" class="px-5 py-10 text-center text-slate-500 dark:text-neutral-400">
                                 No businesses found.
                             </td>
                         </tr>

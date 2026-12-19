@@ -36,6 +36,20 @@ class BusinessStatsController extends Controller
                 'invoices_count'
             )
             ->selectSub(
+                Invoice::withoutBusinessScope()
+                    ->selectRaw('COUNT(*)')
+                    ->whereColumn('invoices.business_id', 'businesses.id')
+                    ->where('invoices.invoice_type', 'quotation'),
+                'quotations_count'
+            )
+            ->selectSub(
+                Invoice::withoutBusinessScope()
+                    ->selectRaw('COUNT(*)')
+                    ->whereColumn('invoices.business_id', 'businesses.id')
+                    ->where('invoices.invoice_type', 'proforma'),
+                'proformas_count'
+            )
+            ->selectSub(
                 Item::withoutBusinessScope()
                     ->selectRaw('COUNT(*)')
                     ->whereColumn('items.business_id', 'businesses.id'),
