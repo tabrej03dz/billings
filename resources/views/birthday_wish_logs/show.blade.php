@@ -45,16 +45,6 @@
                         <div class="font-semibold text-gray-900 dark:text-white">{{ $log->phone }}</div>
                     </div>
 
-{{--                    <div>--}}
-{{--                        <div class="text-xs text-gray-500 dark:text-gray-400">Business ID</div>--}}
-{{--                        <div class="font-semibold text-gray-900 dark:text-white">{{ $log->business_id ?? '-' }}</div>--}}
-{{--                    </div>--}}
-
-{{--                    <div>--}}
-{{--                        <div class="text-xs text-gray-500 dark:text-gray-400">Birthday Record ID</div>--}}
-{{--                        <div class="font-semibold text-gray-900 dark:text-white">{{ $log->birthday_record_id }}</div>--}}
-{{--                    </div>--}}
-
                     <div>
                         <div class="text-xs text-gray-500 dark:text-gray-400">Status</div>
                         <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs border {{ $badge }}">
@@ -99,10 +89,6 @@
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-{{--            <div class="p-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-neutral-900">--}}
-{{--                <div class="text-sm font-semibold text-gray-900 dark:text-white mb-2">Message</div>--}}
-{{--                <pre class="text-xs whitespace-pre-wrap break-words text-gray-700 dark:text-gray-300">{{ $log->message ?? '-' }}</pre>--}}
-{{--            </div>--}}
 
             <div class="p-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-neutral-900">
                 <div class="text-sm font-semibold text-gray-900 dark:text-white mb-2">Response</div>
