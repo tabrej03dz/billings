@@ -95,8 +95,6 @@
                     <th class="px-6 py-3">Wish Date</th>
                     <th class="px-6 py-3">Year</th>
                     <th class="px-6 py-3">Phone</th>
-{{--                    <th class="px-6 py-3">Business</th>--}}
-{{--                    <th class="px-6 py-3">Record ID</th>--}}
                     <th class="px-6 py-3">Status</th>
                     <th class="px-6 py-3">Wish At</th>
                     <th class="px-6 py-3">Actions</th>
@@ -120,14 +118,6 @@
                         <td class="px-6 py-3 font-medium text-gray-900 dark:text-white">
                             {{ $log->phone }}
                         </td>
-
-{{--                        <td class="px-6 py-3">--}}
-{{--                            {{ $log->business_id ?? '-' }}--}}
-{{--                        </td>--}}
-
-{{--                        <td class="px-6 py-3">--}}
-{{--                            {{ $log->birthday_record_id }}--}}
-{{--                        </td>--}}
 
                         <td class="px-6 py-3">
                             @php
