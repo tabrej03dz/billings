@@ -187,6 +187,7 @@ td,th{border:1px solid #000;padding:6px;vertical-align:top}
                 @if($isGstBusiness)
                     <br>
                     Type: <strong>{{ $docLabel }}</strong>
+                @endif
             </td>
         </tr>
     </table>
