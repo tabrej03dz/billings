@@ -683,7 +683,7 @@
                                             border-gray-200 dark:border-neutral-700
                                             bg-white dark:bg-neutral-900 shadow-lg z-50">
 
-                                        <a href="{{ route('invoices.show',$inv->id) }}"
+                                        <a href="{{ route('invoices.show',$inv->id) }}" target="_blank"
                                            class="block px-4 py-2 text-sm hover:bg-gray-50 dark:hover:bg-neutral-800">
                                             View
                                         </a>
