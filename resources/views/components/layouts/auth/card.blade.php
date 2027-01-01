@@ -1,26 +1,118 @@
-<!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
-    <head>
-        @include('partials.head')
-    </head>
-    <body class="min-h-screen bg-neutral-100 antialiased dark:bg-linear-to-b dark:from-neutral-950 dark:to-neutral-900">
-        <div class="bg-muted flex min-h-svh flex-col items-center justify-center gap-6 p-6 md:p-10">
-            <div class="flex w-full max-w-md flex-col gap-6">
-                <a href="{{ route('home') }}" class="flex flex-col items-center gap-2 font-medium" wire:navigate>
-                    <span class="flex h-9 w-9 items-center justify-center rounded-md">
-                        <x-app-logo-icon class="size-9 fill-current text-black dark:text-white" />
-                    </span>
+@extends('frontend.master')
 
-                    <span class="sr-only">{{ config('app.name', 'Laravel') }}</span>
+@section('mode', 'auth')
+
+@section('lang', str_replace('_', '-', app()->getLocale()))
+
+@section('head')
+
+    @include('partials.head')
+
+    <style>
+
+        .mv-auth-main {
+            background: #ececff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 60px 20px;
+            min-height: 65vh;
+        }
+
+        .mv-auth-wrapper {
+            width: 100%;
+            max-width: 460px;
+        }
+
+        .mv-auth-card {
+            background: #ffffff;
+            color: #121333;
+            border: 1px solid #d9daf0;
+            border-radius: 18px;
+            padding: clamp(22px, 4vw, 36px);
+            box-shadow: 8px 8px 0 #ffcfe2;
+        }
+
+        .mv-auth-logo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 10px;
+            color: #121333;
+            font-family: "Baloo 2", sans-serif;
+            font-size: 24px;
+            font-weight: 800;
+            text-decoration: none;
+            margin-bottom: 25px;
+        }
+
+        .mv-auth-logo img {
+            width: 75px;
+            height: auto;
+        }
+
+        .mv-auth-card h1,
+        .mv-auth-card h2 {
+            font-family: "Baloo 2", sans-serif;
+            color: #121333;
+        }
+
+        .mv-auth-card [data-flux-button][data-variant="primary"] {
+            background: #2624cc;
+            color: #ffffff;
+            border-color: #2624cc;
+        }
+
+        @media (max-width: 600px) {
+
+            .mv-auth-main {
+                padding: 36px 16px;
+            }
+
+            .mv-auth-card {
+                box-shadow: 5px 5px 0 #ffcfe2;
+            }
+        }
+
+    </style>
+
+@endsection
+
+@section('content')
+
+    <main class="mv-auth-main">
+
+        <div class="mv-auth-wrapper">
+
+            <div class="mv-auth-card">
+
+                <a href="{{ url('/') }}"
+                   class="mv-auth-logo">
+
+                    <img src="{{ asset('tools/logo.webp') }}"
+                         alt="MyVictory Billing">
+
+                    MyVictory Billing
+
                 </a>
 
-                <div class="flex flex-col gap-6">
-                    <div class="rounded-xl border bg-white dark:bg-stone-950 dark:border-stone-800 text-stone-800 shadow-xs">
-                        <div class="px-10 py-8">{{ $slot }}</div>
-                    </div>
+                <div>
+
+                    {{ $slot }}
+
                 </div>
+
             </div>
+
         </div>
-        @fluxScripts
-    </body>
-</html>
+
+    </main>
+
+@endsection
+
+@section('scripts')
+
+    @fluxScripts
+
+@endsection

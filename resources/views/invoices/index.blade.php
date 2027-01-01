@@ -679,7 +679,7 @@
                                     </button>
 
                                     <div x-show="open" @click.outside="open=false" x-transition
-                                         class="absolute right-0 mt-2 w-52 rounded-xl border
+                                        class="absolute right-0 mt-2 w-52 rounded-xl border
                                             border-gray-200 dark:border-neutral-700
                                             bg-white dark:bg-neutral-900 shadow-lg z-50">
 
