@@ -20,6 +20,8 @@
         </span>
     </div>
 
+    {{-- /sdgthtr --}}
+
     <div class="grid gap-2 sm:grid-cols-4">
         @foreach($steps as $number => $details)
             <div class="rounded-xl border p-3 {{ $number === $step ? 'border-indigo-500 bg-white shadow-sm dark:bg-slate-900' : ($number < $step ? 'border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/30' : 'border-slate-200 bg-white/60 dark:border-slate-700 dark:bg-slate-900/40') }}">
