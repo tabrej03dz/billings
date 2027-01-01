@@ -60,4 +60,29 @@ return [
         'business_id' => (int) env('BILL_REQUEST_INVOICE_BUSINESS_ID', 0),
     ],
 
+    // SMS OTP
+    'sms' => [
+        'url' => env('KUTILITY_URL', 'https://kutility.org/app/smsapi/index.php'),
+        'key' => env('KUTILITY_KEY'),
+    ],
+
+    // Play Store / App Store review ke liye demo login. Live par khaali rakhiye.
+    'app_review' => [
+        'phone' => env('APP_REVIEW_PHONE'),
+        'otp' => env('APP_REVIEW_OTP'),
+    ],
+
+    // Cron aur doosre software ke link ki chaabi
+    'integration' => [
+        'token' => env('INTEGRATION_TOKEN'),
+    ],
+
+    'plans' => [
+        'trial_days' => (int) env('TRIAL_DAYS', 7),
+        // App ka naya version jaanchne ke baad true kariye
+        'api_require_payment' => (bool) env('API_REQUIRE_PAYMENT', false),
+        // true karne par expire hue plan ki permission roz raat ko hatengi
+        'enforce_expiry' => (bool) env('PLAN_EXPIRY_ENFORCE', false),
+    ],
+
 ];

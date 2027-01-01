@@ -96,10 +96,7 @@ class PermissionController extends Controller
                         /*
                          * Legacy users.business_id fallback
                          */
-                        $query->orWhereIn(
-                            'business_id',
-                            $businessIds
-                        );
+                        
                     } else {
                         /*
                          * Agar login user ka koi business nahi mila
@@ -456,10 +453,7 @@ class PermissionController extends Controller
                 /*
                  * Legacy users.business_id fallback
                  */
-                $query->orWhereIn(
-                    'business_id',
-                    $businessIds
-                );
+                
             })
             ->firstOrFail();
     }

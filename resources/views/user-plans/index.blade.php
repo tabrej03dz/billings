@@ -509,7 +509,7 @@
                             {{-- Status --}}
                             <td class="px-6 py-4">
 
-                                @if($userPlan->status)
+                                @if($userPlan->isRunning())
 
                                     <span class="
                                         px-3 py-1

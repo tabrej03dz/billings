@@ -316,9 +316,8 @@ public function complete(Request $request): RedirectResponse
 
     $isTrial = (int) $request->input('trial', 0) === 1;
 
-    $paymentDone =
-        session('payment_done') === true ||
-        (int) $request->input('payment_done', 0) === 1;
+    $paymentDone = session('payment_done') === true
+        && (int) session('paid_plan_id') === (int) $planId;
 
     $billingSkipped = $request->boolean('billing_skipped');
 
@@ -918,40 +917,12 @@ public function complete(Request $request): RedirectResponse
             $planId &&
             ($paymentDone || $isTrial)
         ) {
-            $plan = Plan::query()
-                ->with('permissions')
-                ->findOrFail($planId);
+            $plan = Plan::query()->findOrFail($planId);
+            $plans = app(\App\Services\PlanActivationService::class);
+            $paymentDone = $paymentDone && $plans->claimSessionPayment((int) $planId, $user);
 
-            UserPlan::query()
-                ->where('business_id', $business->id)
-                ->where('status', 1)
-                ->update([
-                    'status' => 0,
-                ]);
-
-            UserPlan::query()->create([
-                'business_id' => $business->id,
-                'user_id' => $user->id,
-                'plan_id' => $plan->id,
-                'start_date' => Carbon::today(),
-
-                'expiry_date' => Carbon::today()->addDays(
-                    (int) ($plan->duration_days ?? 30)
-                ),
-
-                'status' => 1,
-            ]);
-
-            app(PermissionRegistrar::class)
-                ->forgetCachedPermissions();
-
-            $permissions = $plan->permissions()
-                ->where('guard_name', 'web')
-                ->pluck('name')
-                ->toArray();
-
-            if (!empty($permissions)) {
-                $user->syncPermissions($permissions);
+            if ($paymentDone || ($isTrial && $plans->canStartTrial($user, $business->id))) {
+                $plans->activate($user, $business->id, $plan, ! $paymentDone);
             }
         }
 
@@ -980,6 +951,10 @@ public function complete(Request $request): RedirectResponse
         */
 
         if (!$business) {
+            // Payment abhi user ke naam kar do, taaki logout hone par bhi paid plan na khoye
+            $paymentDone = $paymentDone
+                && app(\App\Services\PlanActivationService::class)->claimSessionPayment((int) $planId, $user);
+
             $request->session()->forget([
                 'active_business_id',
                 'active_business_name',

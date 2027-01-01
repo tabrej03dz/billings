@@ -900,7 +900,7 @@
                                     {{
                                         old(
                                             'plan_status',
-                                            $userPlan?->status ?? 1
+                                            ($userPlan?->exists ? $userPlan->isRunning() : 1)
                                         )
                                             ? 'checked'
                                             : ''

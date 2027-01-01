@@ -1198,7 +1198,7 @@ class BillRequestController extends Controller
             if (!empty($invoice->pdf_url)) {
                 $pdfUrl = Storage::disk('public')->url($invoice->pdf_url);
             } else {
-                $pdfUrl = route('invoices.show', $invoice->id);
+                $pdfUrl = \Illuminate\Support\Facades\URL::signedRoute('invoices.show', ['invoice' => $invoice->id]);
             }
 
             $payload = [
@@ -1372,7 +1372,7 @@ class BillRequestController extends Controller
             'data'    => [
                 'invoice'     => $invoice,
                 'preview_url' => route('invoices.preview', $invoice->id),
-                'show_url'    => route('invoices.show', $invoice->id),
+                'show_url'    => \Illuminate\Support\Facades\URL::signedRoute('invoices.show', ['invoice' => $invoice->id]),
             ],
         ]);
     }
@@ -1724,7 +1724,7 @@ class BillRequestController extends Controller
                     'bill_request' => $billRequest->fresh(),
                     'invoice'      => $invoice->fresh(),
                     'preview_url'  => route('invoices.preview', $invoice->id),
-                    'show_url'     => route('invoices.show', $invoice->id),
+                    'show_url'     => \Illuminate\Support\Facades\URL::signedRoute('invoices.show', ['invoice' => $invoice->id]),
                 ],
             ]);
         } catch (\Throwable $e) {

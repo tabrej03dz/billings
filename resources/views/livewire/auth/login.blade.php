@@ -93,19 +93,22 @@ new #[Layout('components.layouts.auth')] class extends Component
             ]);
         }
 
-        $otp = rand(100000, 999999);
+        RateLimiter::hit($this->throttleKey(), 600);
+
+        $otp = random_int(100000, 999999);
 
         session([
             'login_otp_user_id' => $user->id,
             'login_otp_remember' => $this->remember,
             'login_otp' => $otp,
             'login_otp_expires_at' => now()->addMinutes(5)->timestamp,
+            'login_otp_tries' => 0,
         ]);
 
         $msg = "Dear Customer, {$otp} this is your login verification OTP. Please do not share with anyone. Best Regards, Real Victory Groups https://myvictory.in/";
 
-        Http::get(env('KUTILITY_URL'), [
-            'key' => env('KUTILITY_KEY'),
+        $sms = Http::timeout(15)->get(config('services.sms.url'), [
+            'key' => config('services.sms.key'),
             'campaign' => '12754',
             'routeid' => '7',
             'type' => 'text',
@@ -116,7 +119,11 @@ new #[Layout('components.layouts.auth')] class extends Component
             'pe_id' => '1701164032595209992',
         ]);
 
-        RateLimiter::clear($this->throttleKey());
+        if (! $sms->successful()) {
+            throw ValidationException::withMessages([
+                'phone' => 'OTP nahi gaya. Thodi der baad dobara koshish kijiye.',
+            ]);
+        }
 
         $this->otpSent = true;
 
@@ -139,7 +146,18 @@ new #[Layout('components.layouts.auth')] class extends Component
             ]);
         }
 
-        if ($this->otp != session('login_otp')) {
+        $tries = (int) session('login_otp_tries', 0) + 1;
+        session(['login_otp_tries' => $tries]);
+
+        if ($tries > 5) {
+            session()->forget(['login_otp', 'login_otp_user_id', 'login_otp_expires_at']);
+
+            throw ValidationException::withMessages([
+                'otp' => 'Bahut baar galat OTP dala gaya. Naya OTP mangaiye.',
+            ]);
+        }
+
+        if (! hash_equals((string) session('login_otp'), (string) $this->otp)) {
             throw ValidationException::withMessages([
                 'otp' => 'Invalid OTP.',
             ]);

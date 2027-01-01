@@ -98,7 +98,7 @@
                             </td>
 
                             <td class="px-6 py-4">
-                                @if($userPlan->status)
+                                @if($userPlan->isRunning())
                                     <span class="px-3 py-1 text-xs font-semibold text-green-700 bg-green-100 rounded-full">
                                         Active
                                     </span>

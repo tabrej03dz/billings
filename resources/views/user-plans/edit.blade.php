@@ -188,7 +188,7 @@
                                     name="status"
                                     id="status"
                                     value="1"
-                                    @checked(old('status', $userPlan->status))
+                                    @checked(old('status', $userPlan->isRunning()))
                                     class="h-5 w-5 rounded border-gray-300 text-green-600 focus:ring-green-500"
                                 >
 
@@ -196,7 +196,7 @@
                                     id="status_text"
                                     class="text-sm font-semibold text-gray-700 dark:text-gray-200"
                                 >
-                                    {{ old('status', $userPlan->status) ? 'Active' : 'Inactive' }}
+                                    {{ old('status', $userPlan->isRunning()) ? 'Active' : 'Inactive' }}
                                 </span>
 
                             </label>

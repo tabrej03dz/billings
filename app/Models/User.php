@@ -38,6 +38,8 @@ class User extends Authenticatable
      */
     protected $hidden = [
         'password',
+        'otp',
+        'otp_expires_at',
         'remember_token',
     ];
 
@@ -58,6 +60,21 @@ class User extends Authenticatable
 
 
     public const BUSINESS_USAGE_PERMISSION = 'view business usage';
+
+    /** Project me super admin teen tarah se likha hua hai, teeno ek hi maane jaate hain. */
+    public const PLATFORM_ROLES = ['super admin', 'super_admin', 'superadmin'];
+
+    public function isPlatformAdmin(): bool
+    {
+        return $this->hasAnyRole(self::PLATFORM_ROLES);
+    }
+
+    public function sharesBusinessWith(int $userId): bool
+    {
+        return $this->businesses()
+            ->whereHas('users', fn ($q) => $q->where('users.id', $userId))
+            ->exists();
+    }
 
     public function hasBusinessUsageAccess(): bool
     {
@@ -165,7 +182,7 @@ class User extends Authenticatable
     public function activePlan()
     {
         return $this->hasOne(UserPlan::class)
-            ->where('status', 1)
+            ->whereIn('status', ['active', 'trial'])
             ->whereDate('start_date', '<=', now())
             ->whereDate('expiry_date', '>=', now())
             ->latestOfMany();

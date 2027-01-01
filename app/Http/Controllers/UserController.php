@@ -14,72 +14,8 @@ use Spatie\Permission\Models\Role;
 
 class UserController extends Controller
 {
+    use \App\Http\Controllers\Concerns\LimitsUserManagement;
 
-    // public function index(Request $request)
-    // {
-    //     $user = $request->user();
-    //     $show = $request->query('show');
-
-    //     $baseQuery = \App\Models\User::query();
-
-    //     if ($show === 'deleted') {
-    //         $baseQuery->onlyTrashed();
-    //     }
-
-    //     // Filters
-    //     $search = trim($request->query('search', ''));
-    //     $businessId = $request->query('business_id');
-
-    //     if ($search) {
-    //         $baseQuery->where(function ($q) use ($search) {
-    //             $q->where('name', 'like', "%{$search}%")
-    //             ->orWhere('email', 'like', "%{$search}%")->orWhere('phone', 'like', "%{$search}%");
-    //         });
-    //     }
-
-    //     // SUPER ADMIN
-    //     if ($user->hasRole('super admin') || $user->can('view all users')) {
-
-    //         if ($businessId) {
-    //             $baseQuery->whereHas('businesses', function ($q) use ($businessId) {
-    //                 $q->where('business_id', $businessId);
-    //             });
-    //         }
-
-    //         $baseQuery->withCount('businesses');
-
-    //         $users = $baseQuery
-    //             ->latest()
-    //             ->paginate(15)
-    //             ->withQueryString();
-
-    //         $allBusinesses = \App\Models\Business::orderBy('name')->get();
-
-    //         return view('users.index', compact(
-    //             'users',
-    //             'allBusinesses',
-    //             'businessId',
-    //             'search',
-    //             'show'
-    //         ));
-    //     }
-
-    //     // NON SUPER ADMIN
-    //     $activeId = $user->current_business_id
-    //         ?? session('active_business_id')
-    //         ?? $user->businesses()->value('business_id');
-
-    //     abort_if(!$activeId, 403, 'No business selected.');
-
-    //     $users = $baseQuery
-    //         ->whereHas('businesses', fn($q) => $q->where('business_id', $activeId))
-    //         ->withCount('businesses')
-    //         ->latest()
-    //         ->paginate(15)
-    //         ->withQueryString();
-
-    //     return view('users.index', compact('users', 'search', 'show'));
-    // }
 
     public function index(Request $request)
     {
@@ -281,21 +217,13 @@ class UserController extends Controller
     }
 
 
-    // public function create()
-    // {
-    //     $businesses = Business::orderBy('name')->get();
-    //     $roles = Role::orderBy('name')->get();
-
-    //     return view('users.create', compact('businesses', 'roles'));
-    // }
-
-
     public function create(Request $request)
 {
     $search = trim((string) $request->query('business_search', ''));
 
     $businesses = Business::query()
         ->select('id', 'name', 'slug', 'created_at')
+        ->when(! $request->user()->isPlatformAdmin() && ! $request->user()->can('view all businesses'), fn ($q) => $q->whereIn('id', $request->user()->businesses()->pluck('businesses.id')))
         ->when($search !== '', function ($query) use ($search) {
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
@@ -307,7 +235,9 @@ class UserController extends Controller
         ->paginate(10, ['*'], 'business_page')
         ->withQueryString();
 
-    $roles = Role::orderBy('name')->get();
+    $roles = Role::orderBy('name')
+            ->when(! $request->user()->isPlatformAdmin(), fn ($q) => $q->whereNotIn('name', [...User::PLATFORM_ROLES, 'admin']))
+            ->get();
 
     return view('users.create', compact(
         'businesses',
@@ -340,6 +270,12 @@ class UserController extends Controller
             403
         );
 
+        $this->guardRoles($request->user(), $data['roles'] ?? []);
+        $data['businesses'] = $this->allowedBusinesses($request->user(), $data['businesses'] ?? []);
+        if ($data['businesses'] === [] && ! $request->user()->isPlatformAdmin() && ! $request->user()->can('view all businesses')) {
+            $data['businesses'] = array_filter([(int) $request->user()->current_business_id]);
+        }
+
         DB::transaction(function () use ($data) {
             $user = User::create([
                 'name'     => $data['name'],
@@ -369,24 +305,15 @@ class UserController extends Controller
 
     
 
-    // public function edit(User $user)
-    // {
-    //     $businesses = Business::orderBy('name')->get();
-    //     $roles = Role::orderBy('name')->get();
-
-    //     $selectedBusinesses = $user->businesses()->pluck('businesses.id')->toArray();
-    //     $selectedRoles = $user->roles()->pluck('name')->toArray();
-
-    //     return view('users.edit', compact('user', 'businesses', 'roles', 'selectedBusinesses', 'selectedRoles'));
-    // }
-
-
     public function edit(Request $request, User $user)
     {
+        $this->guardTarget($request->user(), $user);
+
         $search = trim((string) $request->query('business_search', ''));
 
         $businesses = Business::query()
             ->select('id', 'name', 'slug', 'created_at')
+            ->when(! $request->user()->isPlatformAdmin() && ! $request->user()->can('view all businesses'), fn ($q) => $q->whereIn('id', $request->user()->businesses()->pluck('businesses.id')))
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('name', 'like', "%{$search}%")
@@ -398,7 +325,9 @@ class UserController extends Controller
             ->paginate(10, ['*'], 'business_page')
             ->withQueryString();
 
-        $roles = Role::orderBy('name')->get();
+        $roles = Role::orderBy('name')
+            ->when(! $request->user()->isPlatformAdmin(), fn ($q) => $q->whereNotIn('name', [...User::PLATFORM_ROLES, 'admin']))
+            ->get();
 
         $selectedBusinesses = $user->businesses()
             ->pluck('businesses.id')
@@ -420,6 +349,8 @@ class UserController extends Controller
 
     public function update(Request $request, User $user)
     {
+        $this->guardTarget($request->user(), $user);
+
         $data = $request->validate([
             'name'     => ['required', 'string', 'max:255'],
             'email'    => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
@@ -446,6 +377,19 @@ class UserController extends Controller
             403
         );
 
+        $actor    = $request->user();
+        $sabAdmin = $actor->isPlatformAdmin() || $actor->can('view all businesses');
+        $data['businesses'] = $this->allowedBusinesses($actor, $data['businesses'] ?? []);
+
+        // Dukaandaar jo role nahi badal sakta ya jo dukaan uski nahi, unhe waise hi rehne do
+        $nayeRole = array_values(array_diff($data['roles'] ?? [], $user->roles()->pluck('name')->all()));
+        $this->guardRoles($actor, $nayeRole);
+        if (! $sabAdmin) {
+            $mine   = $actor->businesses()->pluck('businesses.id')->all();
+            $others = $user->businesses()->whereNotIn('businesses.id', $mine)->pluck('businesses.id')->all();
+            $data['businesses'] = array_values(array_unique([...$data['businesses'], ...$others, ...($actor->is($user) ? $mine : [])]));
+        }
+
         DB::transaction(function () use ($data, $user) {
             $user->name  = $data['name'];
             $user->email = $data['email'];
@@ -471,18 +415,10 @@ class UserController extends Controller
 
         return redirect()->route('users.index')->with('success', 'User updated successfully.');
     }
-    // public function destroy(User $user)
-    // {
-    //     // Detach pivot (optional; cascade is safe too)
-    //     $user->businesses()->detach();
-    //     $user->delete();
-
-    //     return redirect()->route('users.index')->with('success', 'User deleted successfully.');
-    // }
-
-
     public function destroy(User $user)
     {
+        $this->guardTarget(auth()->user(), $user);
+
         DB::transaction(function () use ($user) {
             $businesses = $user->businesses()->get();
 
@@ -507,11 +443,15 @@ class UserController extends Controller
 
 
     public function permissions(User $user){
+        $this->guardTarget(auth()->user(), $user);
+
         $permissions = $user->permissions;
         return view('users.permissions', compact('permissions', 'user'));
     }
 
     public function permissionRemove(User $user, $permission){
+        $this->guardTarget(auth()->user(), $user);
+
         if (is_string($permission)) {
             $permission = Permission::findByName($permission);
         }
@@ -533,6 +473,7 @@ class UserController extends Controller
     public function restore($id)
     {
         $user = User::withTrashed()->findOrFail($id);
+        $this->guardTarget(auth()->user(), $user);
         $user->restore();
 
         return back()->with('success', 'User restored successfully.');

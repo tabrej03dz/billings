@@ -18,13 +18,22 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->alias([
             'active.business' => ActiveBusinessFromHeader::class,
+            'integration' => \App\Http\Middleware\IntegrationToken::class,
             'role' => RoleMiddleware::class,
             'permission' => PermissionMiddleware::class,
             'role_or_permission' => RoleOrPermissionMiddleware::class,
         ]);
 
+        // Static blog aur tools page me CSRF token nahi hota. Is route par throttle hai aur ye sirf lead likhta hai.
+        $middleware->validateCsrfTokens(except: ['website-lead']);
+
         $middleware->appendToGroup('web', [
             \App\Http\Middleware\TrackUserActivity::class,
+            \App\Http\Middleware\PageAccess::class,
+        ]);
+
+        $middleware->appendToGroup('api', [
+            \App\Http\Middleware\PageAccess::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

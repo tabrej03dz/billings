@@ -37,70 +37,6 @@ class PlanController extends Controller
         return view('plans.index', compact('plans'));
     }
 
-    // public function create()
-    // {
-    //     $permissions = Permission::orderBy('name')->get();
-
-    //     return view('plans.create', compact('permissions'));
-    // }
-
-    // public function store(Request $request)
-    // {
-    //     $validated = $request->validate([
-    //         'name'                    => ['required', 'string', 'max:255'],
-    //         'subtitle'                => ['nullable', 'string', 'max:255'],
-    //         'slug'                    => ['nullable', 'string', 'max:255', 'unique:plans,slug'],
-    //         'price'                   => ['required', 'numeric', 'min:0'],
-    //         'duration_days'           => ['required', 'integer', 'min:1'],
-    //         'description'             => ['nullable', 'string'],
-    //         'status'                  => ['nullable', 'boolean'],
-    //         'is_recommended'          => ['nullable', 'boolean'],
-    //         'sort_order'              => ['nullable', 'integer', 'min:0'],
-
-    //         'permission_ids'          => ['nullable', 'array'],
-    //         'permission_ids.*'        => ['exists:permissions,id'],
-
-    //         'feature_titles'          => ['nullable', 'array'],
-    //         'feature_titles.*'        => ['nullable', 'string', 'max:255'],
-    //         'feature_descriptions'    => ['nullable', 'array'],
-    //         'feature_descriptions.*'  => ['nullable', 'string'],
-    //         'feature_icons'           => ['nullable', 'array'],
-    //         'feature_icons.*'         => ['nullable', 'string', 'max:255'],
-    //         'feature_sort_orders'     => ['nullable', 'array'],
-    //         'feature_sort_orders.*'   => ['nullable', 'integer', 'min:0'],
-    //         'feature_is_active'       => ['nullable', 'array'],
-    //     ]);
-
-    //     $slug = !empty($validated['slug'])
-    //         ? Str::slug($validated['slug'])
-    //         : Str::slug($validated['name']);
-
-    //     $slug = $this->makeUniqueSlug($slug);
-
-    //     DB::transaction(function () use ($request, $validated, $slug) {
-    //         $plan = Plan::create([
-    //             'name'              => $validated['name'],
-    //             'subtitle'          => $validated['subtitle'] ?? null,
-    //             'slug'              => $slug,
-    //             'price'             => $validated['price'],
-    //             'duration_days'     => $validated['duration_days'],
-    //             'description'       => $validated['description'] ?? null,
-    //             'status'            => $request->boolean('status'),
-    //             'is_recommended'    => $request->boolean('is_recommended'),
-    //             'sort_order'        => $validated['sort_order'] ?? 0,
-    //         ]);
-
-    //         $plan->permissions()->sync($validated['permission_ids'] ?? []);
-
-    //         $this->syncPlanFeatures($plan, $request);
-    //     });
-
-    //     return redirect()
-    //         ->route('plans.index')
-    //         ->with('success', 'Plan created successfully.');
-    // }
-
-
     public function create()
 {
     $permissions = Permission::orderBy('name')->get();
@@ -189,78 +125,6 @@ public function store(Request $request)
 
         return view('plans.show', compact('plan'));
     }
-
-    // public function edit($id)
-    // {
-    //     $plan = Plan::with(['permissions', 'planFeatures'])->findOrFail($id);
-    //     $permissions = Permission::orderBy('name')->get();
-    //     $selectedPermissions = $plan->permissions->pluck('id')->toArray();
-
-    //     return view('plans.edit', compact('plan', 'permissions', 'selectedPermissions'));
-    // }
-
-    // public function update(Request $request, $id)
-    // {
-    //     $plan = Plan::with('planFeatures')->findOrFail($id);
-
-    //     $validated = $request->validate([
-    //         'name'                    => ['required', 'string', 'max:255'],
-    //         'subtitle'                => ['nullable', 'string', 'max:255'],
-    //         'slug'                    => [
-    //             'nullable',
-    //             'string',
-    //             'max:255',
-    //             Rule::unique('plans', 'slug')->ignore($plan->id),
-    //         ],
-    //         'price'                   => ['required', 'numeric', 'min:0'],
-    //         'duration_days'           => ['required', 'integer', 'min:1'],
-    //         'description'             => ['nullable', 'string'],
-    //         'status'                  => ['nullable', 'boolean'],
-    //         'is_recommended'          => ['nullable', 'boolean'],
-    //         'sort_order'              => ['nullable', 'integer', 'min:0'],
-
-    //         'permission_ids'          => ['nullable', 'array'],
-    //         'permission_ids.*'        => ['exists:permissions,id'],
-
-    //         'feature_titles'          => ['nullable', 'array'],
-    //         'feature_titles.*'        => ['nullable', 'string', 'max:255'],
-    //         'feature_descriptions'    => ['nullable', 'array'],
-    //         'feature_descriptions.*'  => ['nullable', 'string'],
-    //         'feature_icons'           => ['nullable', 'array'],
-    //         'feature_icons.*'         => ['nullable', 'string', 'max:255'],
-    //         'feature_sort_orders'     => ['nullable', 'array'],
-    //         'feature_sort_orders.*'   => ['nullable', 'integer', 'min:0'],
-    //         'feature_is_active'       => ['nullable', 'array'],
-    //     ]);
-
-    //     $slug = !empty($validated['slug'])
-    //         ? Str::slug($validated['slug'])
-    //         : Str::slug($validated['name']);
-
-    //     $slug = $this->makeUniqueSlug($slug, $plan->id);
-
-    //     DB::transaction(function () use ($request, $validated, $plan, $slug) {
-    //         $plan->update([
-    //             'name'              => $validated['name'],
-    //             'subtitle'          => $validated['subtitle'] ?? null,
-    //             'slug'              => $slug,
-    //             'price'             => $validated['price'],
-    //             'duration_days'     => $validated['duration_days'],
-    //             'description'       => $validated['description'] ?? null,
-    //             'status'            => $request->boolean('status'),
-    //             'is_recommended'    => $request->boolean('is_recommended'),
-    //             'sort_order'        => $validated['sort_order'] ?? 0,
-    //         ]);
-
-    //         $plan->permissions()->sync($validated['permission_ids'] ?? []);
-
-    //         $this->syncPlanFeatures($plan, $request);
-    //     });
-
-    //     return redirect()
-    //         ->route('plans.index')
-    //         ->with('success', 'Plan updated successfully.');
-    // }
 
     public function edit($id)
 {
@@ -554,141 +418,34 @@ public function update(Request $request, $id)
             trim((string) $business->name)
                 === $temporaryBusinessName;
 
-        $createdUserPlan = null;
+        $plans = app(\App\Services\PlanActivationService::class);
+
+        // Paid plan bina payment ke chalu nahi hota. Trial ek hi baar milta hai.
+        if ((float) $plan->price > 0) {
+            if (! $request->boolean('trial') || ! $plans->canStartTrial($user, $business?->id)) {
+                return redirect()
+                    ->route('plan.payment', ['plan' => $plan->id])
+                    ->with('error', $request->boolean('trial')
+                        ? 'Free trial pehle le chuke hain. Aage chalane ke liye payment kijiye.'
+                        : 'Plan chalu karne ke liye payment kijiye.');
+            }
+        }
 
         try {
-            DB::transaction(function () use (
-                $business,
-                $user,
-                $plan,
-                &$createdUserPlan
-            ) {
-                /*
-                |--------------------------------------------------------------------------
-                | Deactivate existing active plan
-                |--------------------------------------------------------------------------
-                |
-                | Business available hai:
-                |     us business ka existing active plan deactivate hoga.
-                |
-                | Business available nahi hai:
-                |     user ka business-less pending active plan deactivate hoga.
-                |
-                */
+            $createdUserPlan = $plans->activate($user, $business?->id, $plan, (float) $plan->price > 0);
 
-                if ($business) {
-                    UserPlan::query()
-                        ->where(
-                            'business_id',
-                            $business->id
-                        )
-                        ->where('status', 1)
-                        ->update([
-                            'status' => 0,
-                        ]);
-                } else {
-                    UserPlan::query()
-                        ->where(
-                            'user_id',
-                            $user->id
-                        )
-                        ->whereNull('business_id')
-                        ->where('status', 1)
-                        ->update([
-                            'status' => 0,
-                        ]);
-                }
-
-                /*
-                |--------------------------------------------------------------------------
-                | Create selected UserPlan
-                |--------------------------------------------------------------------------
-                |
-                | Business nahi hai to business_id null save hoga.
-                |
-                */
-
-                $createdUserPlan =
-                    UserPlan::query()->create([
-                        'business_id' =>
-                            $business?->id,
-
-                        'user_id' =>
-                            $user->id,
-
-                        'plan_id' =>
-                            $plan->id,
-
-                        'start_date' =>
-                            Carbon::today(),
-
-                        'expiry_date' =>
-                            Carbon::today()->addDays(
-                                (int) (
-                                    $plan->duration_days
-                                    ?? 30
-                                )
-                            ),
-
-                        'status' => 1,
-                    ]);
-
-                /*
-                |--------------------------------------------------------------------------
-                | Set current business only when business exists
-                |--------------------------------------------------------------------------
-                |
-                | Business nahi hone par koi dummy business create nahi hoga aur
-                | current_business_id me fake value set nahi hogi.
-                |
-                */
-
-                if ($business) {
-                    $user->current_business_id =
-                        $business->id;
-
-                    $user->save();
-                }
-
-                /*
-                |--------------------------------------------------------------------------
-                | Assign selected plan permissions
-                |--------------------------------------------------------------------------
-                */
-
-                app(PermissionRegistrar::class)
-                    ->forgetCachedPermissions();
-
-                $permissions = $plan->permissions
-                    ->pluck('name')
-                    ->filter()
-                    ->unique()
-                    ->values()
-                    ->toArray();
-
-                /*
-                | Plan me jitni direct permissions hain, wahi user ko assign hongi.
-                */
-
-                $user->syncPermissions(
-                    $permissions
-                );
-
-                app(PermissionRegistrar::class)
-                    ->forgetCachedPermissions();
-            });
+            if ($business) {
+                $user->current_business_id = $business->id;
+                $user->save();
+            }
         } catch (\Throwable $exception) {
             report($exception);
 
-            return back()
-                ->withInput()
-                ->withErrors([
-                    'plan' =>
-                        app()->environment('local')
-                            ? $exception->getMessage()
-                            : 'Plan select nahi ho paya. Dobara try kijiye.',
-                ]);
+            return back()->withInput()->withErrors([
+                'plan' => 'Plan select nahi ho paya. Dobara try kijiye.',
+            ]);
         }
+
 
         /*
         |--------------------------------------------------------------------------

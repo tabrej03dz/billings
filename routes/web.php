@@ -74,16 +74,6 @@ Route::prefix('ad')
 |--------------------------------------------------------------------------
 */
 
-Route::post(
-    '/register/send-otp',
-    [RegisterController::class, 'sendOtp']
-)->name('register.sendOtp');
-
-Route::post(
-    '/register/verify-otp',
-    [RegisterController::class, 'verifyOtp']
-)->name('register.verifyOtp');
-
 /*
 |--------------------------------------------------------------------------
 | Choose plan
@@ -99,15 +89,11 @@ Route::post(
 
 Route::middleware('auth')->group(function () {
 
-
-
     // payemtn link
     Route::post(
         '/plans/{plan}/generate-payment-link',
         [PlanPaymentLinkController::class, 'generate']
     )->name('plans.generate-payment-link');
-
-
 
     // ==========================================
     // CA Management - Business Side
@@ -136,8 +122,6 @@ Route::middleware('auth')->group(function () {
 
         Route::get('/ca/reports/download', [CaReportController::class, 'download'])
             ->name('ca.reports.download');
-
-
 
     Route::get(
         '/choose-plan',
@@ -170,7 +154,7 @@ Route::middleware('auth')->group(function () {
 });
 
 
-Route::prefix('onboarding-registrations')
+Route::middleware('auth')->prefix('onboarding-registrations')
     ->name('onboarding-registrations.')
     ->controller(OnboardingRegistrationController::class)
     ->group(function () {
@@ -201,33 +185,21 @@ Route::prefix('onboarding-registrations')
         )->name('change-status');
     });
 
-Route::get('/', function () {
-    $plans = Plan::where('status', 1)
-        ->with(['planFeatures' => function ($query) {
-            $query->where('is_active', 1)
-                ->orderBy('sort_order', 'asc');
-        }])
-        ->orderByDesc('is_recommended')
-        ->orderBy('sort_order', 'asc')
-        ->orderBy('price', 'asc')
-        ->get();
+Route::get('/', [\App\Http\Controllers\WebsiteController::class, 'home'])->name('index');
 
-    return view('welcome', compact('plans'));
-})->name('index');
-
+// Purane link aur redirect('home') chalte rahein, par Google ko ek hi homepage dikhe
 Route::get('/welcome', function () {
-    $plans = Plan::where('status', 1)
-        ->with(['planFeatures' => function ($query) {
-            $query->where('is_active', 1)
-                ->orderBy('sort_order', 'asc');
-        }])
-        ->orderByDesc('is_recommended')
-        ->orderBy('sort_order', 'asc')
-        ->orderBy('price', 'asc')
-        ->get();
-    return view('welcome', compact('plans'));
-})->name('home');
+    session()->reflash();
 
+    return redirect('/', 301);
+})->name('home');
+Route::redirect('/gst-billing-software.html', '/', 301);
+Route::redirect('/blog', '/blog/index.html', 301);
+Route::redirect('/tools', '/tools/index.html', 301);
+
+// Naye homepage, blog aur tools ke form yahan aate hain
+Route::post('/website-lead', [DemoRequestController::class, 'lead'])
+    ->middleware('throttle:8,10')->name('website.lead');
 
 Route::view('/privacy-policy', 'frontend.pages.privacy-policy')->name('privacy-policy');
 Route::view('/terms-conditions', 'frontend.pages.terms-conditions')->name('terms-conditions');
@@ -235,19 +207,7 @@ Route::view('/refund-policy', 'frontend.pages.refund-policy')->name('refund-poli
 Route::view('/shipping-delivery-policy', 'frontend.pages.shipping-delivery-policy')->name('shipping-delivery-policy');
 Route::view('/about-us', 'frontend.pages.about-us')->name('about-us');
 Route::view('/contact-us', 'frontend.pages.contact-us')->name('contact-us');
-Route::view('/pricing', 'frontend.pages.pricing')->name('pricing-page');
-
-
-
-
-
-
-
-
-
-
-
-
+Route::get('/pricing', [\App\Http\Controllers\WebsiteController::class, 'pricing'])->name('pricing-page');
 
 // Route::get('user-register', function (){
 //     return view('user-register');
@@ -284,25 +244,23 @@ Route::post('/register', [HomeController::class, 'store'])->name('register.store
 //         ->name('razorpay.success');
 // });
 
-
-
-
-Route::post('demo-requests/save', [DemoRequestController::class, 'store'])->name('demo-requests.save');
+Route::post('demo-requests/save', [DemoRequestController::class, 'store'])
+    ->middleware('throttle:8,10')->name('demo-requests.save');
 
 Volt::route('/super-admin/otp-verify', 'auth.super-admin-otp-verify')
     ->name('super-admin.otp.verify')
     ->middleware('guest');
-
-
 
 Route::get('/register', [RegisterController::class, 'show'])->name('register');
 // Route::post('/register/send-otp', [RegisterController::class, 'sendEmailOtp'])->name('register.sendOtp');
 // Route::post('/register/verify-otp', [RegisterController::class, 'verifyEmailOtp'])->name('register.verifyOtp');
 
 Route::post('/register/send-otp', [RegisterController::class, 'sendPhoneOtp'])
+    ->middleware('throttle:5,10')
     ->name('register.sendOtp');
 
 Route::post('/register/verify-otp', [RegisterController::class, 'verifyPhoneOtp'])
+    ->middleware('throttle:10,10')
     ->name('register.verifyOtp');
 Route::post('/register/store', [RegisterController::class, 'store'])->name('register.store1');
 
@@ -312,8 +270,6 @@ Route::post('/register/store', [RegisterController::class, 'store'])->name('regi
         Route::get('/plans/{plan}/payment', [ControllersPlanPaymentController::class, 'show'])->name('plans.payment');
         Route::post('/plans/{plan}/payment/order', [ControllersPlanPaymentController::class, 'createOrder'])->name('plans.payment.order');
         Route::post('/plans/{plan}/payment/success', [ControllersPlanPaymentController::class, 'success'])->name('plans.payment.success');
-
-
 
 //Route::view('dashboard', 'dashboard')
 //    ->middleware(['auth', 'verified'])
@@ -338,18 +294,10 @@ Route::get('dashboard', [\App\Http\Controllers\DashboardController::class, 'inde
 
 
 Route::post('/metal-rates/today', [\App\Http\Controllers\MetalRateController::class, 'storeToday'])
+    ->middleware('auth')
     ->name('metal-rates.store-today');
 
-
-
 Route::middleware(['auth'])->group(function () {
-
-
-
-
-
-
-
 
     // ACTIVITY LOG ROUTES
 
@@ -393,9 +341,6 @@ Route::middleware(['auth'])->group(function () {
                 [UserActivityController::class, 'clearUserActivity']
             )->name('clear-user');
         });
-
-
-
 
         Route::prefix('business-profile')
     ->name('business-profile.')
@@ -454,8 +399,6 @@ Route::prefix('hospital')
         Route::get('/visits', 'visits')->name('visits.index');
     });
 
-
-
     Route::get('/choose-plan', [PlanController::class, 'choose'])->name('plan.choose');
     Route::post('/choose-plan', [PlanController::class, 'choosenSave'])->name('plan.choose.store');
 
@@ -481,8 +424,6 @@ Route::prefix('hospital')
 
     Route::get('send-invoice-whatsapp', [\App\Http\Controllers\InvoiceSendController::class, 'index'])->name('send-invoice-whatsapp.index');
 
-
-
     Route::post('/no-business/send-pdf-dropzone', [NoBusinessWhatsappController::class, 'sendInvoiceWhatsappDropzone'])
         ->name('no-business.send-pdf-dropzone');
 
@@ -498,8 +439,6 @@ Route::prefix('hospital')
 
         Route::post('/no-business/pdfs/delete/{invoice}', [InvoiceSendController::class, 'destroy'])
         ->name('no-business.pdfs.delete');
-
-
 
     Route::resource('birthday-wish-logs', BirthdayWishLogController::class)
         ->only(['index','show','store','update','destroy']);
@@ -527,10 +466,10 @@ Route::prefix('hospital')
 });
 
 
-        Route::get('invoices/{invoice}/view', [\App\Http\Controllers\InvoiceController::class, 'show'])
-            ->name('invoices.show'); // View page
-
-
+// Login wala apni dukaan ka bill dekhta hai. Bahar bhejna ho to URL::signedRoute('invoices.show', ...) use kariye.
+Route::get('invoices/{invoice}/view', [\App\Http\Controllers\InvoiceController::class, 'show'])
+    ->middleware(\App\Http\Middleware\SignedOrAuth::class)
+    ->name('invoices.show'); // View page
 
 Route::middleware(['auth'])->group(function () {
     Route::redirect('settings', 'settings/profile');
@@ -623,9 +562,6 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/items/ai-photo-entry', [ItemAiController::class, 'create'])->name('items.ai.create');
         Route::post('/items/ai-photo-entry', [ItemAiController::class, 'photoEntry'])->name('items.ai-photo-entry');
 
-
-
-
         // Optional: item lookup by id (JSON). Not required if you preload items.
         Route::get('/invoices/{invoice}/download', [\App\Http\Controllers\InvoiceController::class, 'download'])
             ->name('invoices.download');
@@ -642,16 +578,11 @@ Route::middleware(['auth'])->group(function () {
         Route::resource('additional-charges', \App\Http\Controllers\AdditionalChargeController::class)
             ->only(['index','create','store','edit','update','destroy']);
 
-
-
         Route::get('/clients/{client}/report/pdf', [ClientController::class, 'exportPdf'])
         ->name('clients.report.pdf');
 
     Route::get('/clients/{client}/report/excel', [ClientController::class, 'exportExcel'])
         ->name('clients.report.excel');
-
-
-
 
     Route::prefix('eway-bills')
         ->name('eway-bills.')
@@ -821,8 +752,6 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/inventory/summary', [\App\Http\Controllers\InventoryController::class, 'summary'])
         ->name('inventory.summary');
 
-
-
     Route::get(
         '/businesses/users/search',
         [App\Http\Controllers\BusinessController::class, 'searchUsers']
@@ -900,9 +829,6 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/{bankAccount}/default', [BankAccountController::class, 'makeDefault'])->name('default');
     });
 
-
-
-
     Route::get('/birthday-records/import', [BirthdayRecordController::class, 'importForm'])
         ->name('birthday-records.importForm');
     Route::post('/birthday-records/import', [BirthdayRecordController::class, 'import'])
@@ -932,8 +858,6 @@ Route::middleware(['auth'])->group(function () {
 
     Route::post('anniversary-wish-logs/{anniversaryWishLog}/failed', [AnniversaryWishLogController::class, 'markFailed'])
         ->name('anniversary-wish-logs.failed');
-
-
 
     Route::prefix('bill-requests')->name('bill-requests.')->controller(\App\Http\Controllers\BillRequestController::class)->group(function(){
         Route::get('/', 'index')->name('index');
@@ -978,8 +902,6 @@ Route::middleware(['auth'])->group(function () {
     Route::resource('user-plans', UserPlanController::class);
     Route::get('user-plans.index1/{business}', [UserPlanController::class, 'index1'])->name('user-plans.index1');
 
-
-
     // RECYCLE BIN ROUTES
     Route::get('recycle', [RecycleController::class, 'index'])->name('recycle.index');
 
@@ -1023,8 +945,6 @@ Route::middleware(['auth'])->group(function () {
 
     Route::resource('business-types', BusinessTypeController::class);
 
-
-
     Route::post('/users/{user}/impersonate', [UserController::class, 'impersonate'])
         ->name('users.impersonate');
 
@@ -1034,8 +954,6 @@ Route::middleware(['auth'])->group(function () {
 
 });
 
-
-
 // routes/web.php
     Route::post('/switch-business', function(\Illuminate\Http\Request $r){
         $r->validate(['business_id'=>'required|exists:businesses,id']);
@@ -1043,9 +961,6 @@ Route::middleware(['auth'])->group(function () {
         session(['active_business_id'=>$r->business_id]);
         return back()->with('success','Active business changed.');
     })->middleware('auth')->name('business.switch');
-
-
-
 
 //     Route::get('/font-check', function () {
 //     $regular = storage_path('fonts/NotoSansDevanagari-Regular.ttf');

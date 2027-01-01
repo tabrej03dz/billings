@@ -69,7 +69,7 @@ class InvoiceController extends Controller
         }
 
         if (!$bid) {
-            return back()->withErrors([
+            return redirect()->route('dashboard')->withErrors([
                 'business' => 'Active business select/attach नहीं है.',
             ]);
         }
@@ -1424,7 +1424,7 @@ class InvoiceController extends Controller
 
         $pdfContent = $this->simplePdfBuild($invoice);
 
-        $fileName = 'invoices/Invoice-' . $safeNumber . '.pdf';
+        $fileName = $invoice->pdfFileName();
 
         Storage::disk('public')->put($fileName, $pdfContent);
 
@@ -1466,7 +1466,7 @@ class InvoiceController extends Controller
         if (empty($invoice->pdf_url)) {
             $invoice = $invoice->fresh(['client', 'items', 'business']);
             $pdfContent = $this->simplePdfBuild($invoice);
-            $fileName = 'invoices/Invoice-' . $safeNumber . '.pdf';
+            $fileName = $invoice->pdfFileName();
 
             Storage::disk('public')->put($fileName, $pdfContent);
             $invoice->update(['pdf_url' => $fileName]);
@@ -4276,7 +4276,7 @@ class InvoiceController extends Controller
             $pdfContent = $this->buildInvoicePdf($invoice);
 
             $safeNumber = str_replace(['/', '\\'], '-', (string)($invoice->invoice_number ?? 'INV'));
-            $path       = 'invoices/Invoice-'.$safeNumber.'.pdf';
+            $path       = $invoice->pdfFileName();
 
             Storage::disk('public')->put($path, $pdfContent);
 

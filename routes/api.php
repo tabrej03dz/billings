@@ -437,26 +437,26 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 */
 
-Route::post('/login', [HomeController::class, 'login']);
-Route::post('/login/verify-otp', [HomeController::class, 'verifyLoginOtp']);
-Route::post('/register', [HomeController::class, 'register']);
-Route::post('/register/verify-otp', [HomeController::class, 'verifyRegisterOtp']);
+Route::post('/login', [HomeController::class, 'login'])->middleware('throttle:5,10');
+Route::post('/login/verify-otp', [HomeController::class, 'verifyLoginOtp'])->middleware('throttle:10,10');
+Route::post('/register', [HomeController::class, 'register'])->middleware('throttle:5,10');
+Route::post('/register/verify-otp', [HomeController::class, 'verifyRegisterOtp'])->middleware('throttle:10,10');
 
 Route::post('/plans/{plan}/create-order', [PlanPaymentController::class, 'createOrder']);
 Route::post('/plans/payment/verify', [PlanPaymentController::class, 'verifyPayment']);
 
 Route::post('/request-for-bill', [ApiBillRequestController::class, 'store']);
-Route::get('/bill-requests/index/api', [ApiBillRequestController::class, 'index1']);
-Route::get('/items1', [ItemController::class, 'index1']);
+Route::get('/bill-requests/index/api', [ApiBillRequestController::class, 'index1'])->middleware('integration:strict');
+Route::get('/items1', [ItemController::class, 'index1'])->middleware(['throttle:30,1', 'integration:soft']);
 
 /*
 | These scheduler routes should ideally be protected by a secret-token
 | middleware or moved to console scheduler commands.
 */
-Route::get('/birthday-wishes/run', [BirthdayWishController::class, 'run']);
-Route::get('/installment-reminders/run', [\App\Http\Controllers\InstallmentReminderController::class, 'run']);
-Route::get('/drive-scan-pdf/run', [\App\Http\Controllers\InstallmentReminderController::class, 'driveScanPdf']);
-Route::get('/send-uploaded-invoice/run', [\App\Http\Controllers\InstallmentReminderController::class, 'sendUploadedInvoice']);
+Route::get('/birthday-wishes/run', [BirthdayWishController::class, 'run'])->middleware(['throttle:6,1', 'integration:soft']);
+Route::get('/installment-reminders/run', [\App\Http\Controllers\InstallmentReminderController::class, 'run'])->middleware(['throttle:6,1', 'integration:soft']);
+Route::get('/drive-scan-pdf/run', [\App\Http\Controllers\InstallmentReminderController::class, 'driveScanPdf'])->middleware(['throttle:6,1', 'integration:soft']);
+Route::get('/send-uploaded-invoice/run', [\App\Http\Controllers\InstallmentReminderController::class, 'sendUploadedInvoice'])->middleware(['throttle:6,1', 'integration:soft']);
 
 /*
 |--------------------------------------------------------------------------

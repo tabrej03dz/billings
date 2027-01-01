@@ -57,7 +57,7 @@
                 <div>
                     <p class="text-sm text-gray-500 dark:text-gray-400">Status</p>
                     <p class="mt-1">
-                        @if($userPlan->status)
+                        @if($userPlan->isRunning())
                             <span class="px-3 py-1 text-xs font-semibold text-green-700 bg-green-100 rounded-full">
                                 Active
                             </span>

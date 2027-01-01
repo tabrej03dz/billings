@@ -1,46 +1,15 @@
-@extends('frontend.layout')
+@extends('frontend.site')
+@section('lang', 'en')
+@section('title', 'Shipping and delivery policy')
+@section('description', 'MyVictory provides digital software services only. No physical products are shipped.')
+@section('lead', 'MyVictory provides digital software services only.')
 
 @section('content')
-
-@include('frontend.pages.partials.page-hero', [
-    'title' => 'Shipping & Delivery Policy',
-    'subtitle' => 'MyVictory provides digital software services only.'
-])
-
-<section class="py-16 bg-white">
-    <div class="max-w-5xl mx-auto px-4 lg:px-8">
-        <div class="bg-white rounded-[2rem] border border-slate-200 soft-card p-8 lg:p-12 space-y-8">
-
-            <p class="text-sm font-bold text-slate-500">Last Updated: {{ date('d M Y') }}</p>
-
-            <div>
-                <h3 class="text-xl font-black text-mvDark">No Physical Shipping</h3>
-                <p class="mt-3 text-slate-600 leading-8">
-                    My Victory provides digital software services only. No physical products are shipped.
-                </p>
-            </div>
-
-            <div class="grid md:grid-cols-3 gap-5">
-                @foreach([
-                    ['Digital Access', 'Software access is delivered digitally.'],
-                    ['Fast Activation', 'Account activation is generally completed instantly or within a few hours after successful payment.'],
-                    ['Platform Access', 'Users receive access through mobile applications, web platform, or account credentials.'],
-                ] as $item)
-                    <div class="rounded-3xl bg-slate-50 border border-slate-200 p-6">
-                        <h3 class="text-lg font-black text-mvDark">{{ $item[0] }}</h3>
-                        <p class="mt-3 text-sm text-slate-600 leading-7">{{ $item[1] }}</p>
-                    </div>
-                @endforeach
-            </div>
-
-            <div class="rounded-3xl brand-gradient text-white p-6">
-                <h3 class="text-xl font-black">Support</h3>
-                <p class="mt-2">Email: support@myvictory.in</p>
-                <p>Website: https://myvictory.in</p>
-            </div>
-
-        </div>
-    </div>
-</section>
-
+<article class="art" style="display:block"><p class="note">Last updated: 1 January 2027</p>
+<section><h2 style="font-size:26px">No physical shipping</h2><p>My Victory provides digital software services only. No physical products are shipped.</p></section>
+<section><h2 style="font-size:26px">Digital access</h2><p>Software access is delivered digitally.</p></section>
+<section><h2 style="font-size:26px">Fast activation</h2><p>Account activation is generally completed instantly or within a few hours after successful payment.</p></section>
+<section><h2 style="font-size:26px">Platform access</h2><p>Users receive access through mobile applications, web platform, or account credentials.</p></section>
+<section><h2 style="font-size:26px">Support</h2><p>Email: <a href="mailto:support@myvictory.in">support@myvictory.in</a></p><p>Website: https://myvictory.in</p></section>
+</article>
 @endsection

@@ -13,6 +13,8 @@ use Spatie\Permission\Models\Role;
 
 class UserController extends Controller
 {
+    use \App\Http\Controllers\Concerns\LimitsUserManagement;
+
     public function index(Request $request)
     {
         $auth = $request->user();
@@ -84,56 +86,6 @@ class UserController extends Controller
     }
 
 
-    // POST /api/users
-    // public function store(Request $request)
-    // {
-    //     $data = $request->validate([
-    //         'name'     => ['required','string','max:255'],
-    //         'email'    => ['required','email','max:255','unique:users,email'],
-    //         'password' => ['required','confirmed','min:8'],
-
-    //         // businesses[]: array of business_ids that were checked
-    //         'businesses'          => ['nullable','array'],
-    //         'businesses.*'        => ['integer','exists:businesses,id'],
-
-    //         // roles[business_id] => role string
-    //         'roles'               => ['nullable','array'],
-    //         'roles.*'             => ['in:owner,admin,staff'],
-    //     ]);
-
-    //     $user = DB::transaction(function () use ($data) {
-    //         $user = User::create([
-    //             'name'     => $data['name'],
-    //             'email'    => $data['email'],
-    //             'password' => Hash::make($data['password']),
-    //         ]);
-
-    //         // Attach to selected businesses with roles
-    //         $attach = [];
-    //         foreach ((array)($data['businesses'] ?? []) as $bid) {
-    //             $role = $data['roles'][$bid] ?? 'staff';
-    //             $attach[$bid] = ['role' => $role];
-    //         }
-
-    //         if (!empty($attach)) {
-    //             $user->businesses()->attach($attach);
-    //         }
-
-    //         return $user;
-    //     });
-
-    //     $user->load(['businesses:id,name,slug']);
-
-    //     return response()->json([
-    //         'status' => true,
-    //         'message' => 'User created successfully.',
-    //         'data' => $user,
-    //     ], 201);
-    // }
-
-
-
-
     public function store(Request $request)
     {
         $data = $request->validate([
@@ -152,6 +104,11 @@ class UserController extends Controller
             // Optional Spatie role
             'spatie_role' => ['nullable', 'string'],
         ]);
+
+        $this->guardRoles($request->user(), [$data['spatie_role'] ?? 'user']);
+        $data['businesses'] = $this->allowedBusinesses($request->user(), $data['businesses'] ?? []);
+        $naya = $data['spatie_role'] ?? 'user';
+        abort_if($naya !== 'user' && ! Role::where('name', $naya)->where('guard_name', 'web')->exists(), 422, 'Role nahi mila.');
 
         $user = DB::transaction(function () use ($data) {
 
@@ -224,6 +181,8 @@ class UserController extends Controller
     // PUT/PATCH /api/users/{user}
     public function update(Request $request, User $user)
     {
+        $this->guardTarget($request->user(), $user);
+
         $data = $request->validate([
             'name'     => ['required','string','max:255'],
             'email'    => ['required','email','max:255', Rule::unique('users','email')->ignore($user->id)],
@@ -235,6 +194,14 @@ class UserController extends Controller
             'roles'        => ['nullable','array'],
             'roles.*'      => ['in:owner,admin,staff'],
         ]);
+
+        $data['businesses'] = $this->allowedBusinesses($request->user(), $data['businesses'] ?? []);
+        if (! $request->user()->isPlatformAdmin() && ! $request->user()->can('view all businesses')) {
+            foreach ($user->businesses()->whereNotIn('businesses.id', $request->user()->businesses()->pluck('businesses.id'))->get() as $other) {
+                $data['businesses'][] = (int) $other->id;
+                $data['roles'][$other->id] = $other->pivot->role;
+            }
+        }
 
         $user = DB::transaction(function () use ($user, $data) {
             $user->name  = $data['name'];
@@ -272,6 +239,8 @@ class UserController extends Controller
     // DELETE /api/users/{user}
     public function destroy(Request $request, User $user)
     {
+        $this->guardTarget($request->user(), $user);
+
         DB::transaction(function () use ($user) {
             $user->businesses()->detach();
             $user->delete();

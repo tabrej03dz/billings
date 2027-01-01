@@ -9,6 +9,18 @@ use Illuminate\Database\Eloquent\Model;
 
 class Invoice extends Model
 {
+    /**
+     * Pehle file ka naam sirf bill number se banta tha. Do dukaan ka number same hote hi
+     * ek ka PDF doosre ke upar likh jaata tha, aur naam andaaze se khul bhi jaata tha.
+     */
+    public function pdfFileName(): string
+    {
+        $no = preg_replace('/[^A-Za-z0-9._-]+/', '-', (string) ($this->invoice_number ?: 'INV'));
+
+        return 'invoices/'.(int) $this->business_id.'/Invoice-'.$no.'-'.$this->id.'-'
+            .substr(hash_hmac('sha256', 'invoice-pdf|'.$this->id, (string) config('app.key')), 0, 16).'.pdf';
+    }
+
     use HasFactory, BelongsToBusiness;
 
     protected $guarded = ['id'];

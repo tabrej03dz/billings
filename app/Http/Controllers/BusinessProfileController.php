@@ -1086,78 +1086,29 @@ class BusinessProfileController extends Controller
                 0
             ) === 1;
 
-        if (
-            $pendingPlanId
-            && (
-                $pendingTrial
-                || $pendingPaymentDone
-            )
-        ) {
-            $plan = Plan::query()
-                ->with('permissions')
-                ->find($pendingPlanId);
+        $plans = app(\App\Services\PlanActivationService::class);
 
-            if ($plan) {
-                UserPlan::query()
-                    ->where(
-                        'business_id',
-                        $business->id
-                    )
-                    ->where(
-                        'status',
-                        1
-                    )
-                    ->update([
-                        'status' => 0,
-                    ]);
+        // Dukaan banne se pehle liya hua plan ab dukaan se jodo
+        UserPlan::query()
+            ->where('user_id', $user->id)
+            ->whereNull('business_id')
+            ->whereIn('status', ['active', 'trial'])
+            ->update(['business_id' => $business->id]);
 
-                UserPlan::query()
-                    ->create([
-                        'business_id' =>
-                            $business->id,
+        if ($pendingPlanId && ($pendingTrial || $pendingPaymentDone) && ($plan = Plan::find($pendingPlanId))) {
+            $paid = $pendingPaymentDone && $plans->claimSessionPayment((int) $pendingPlanId, $user);
 
-                        'user_id' =>
-                            $user->id,
-
-                        'plan_id' =>
-                            $plan->id,
-
-                        'start_date' =>
-                            Carbon::today(),
-
-                        'expiry_date' =>
-                            Carbon::today()
-                                ->addDays(
-                                    (int) (
-                                        $plan
-                                            ->duration_days
-                                        ?? 30
-                                    )
-                                ),
-
-                        'status' => 1,
-                    ]);
-
-                app(
-                    PermissionRegistrar::class
-                )->forgetCachedPermissions();
-
-                $permissions =
-                    $plan
-                        ->permissions()
-                        ->where(
-                            'guard_name',
-                            'web'
-                        )
-                        ->pluck('name')
-                        ->toArray();
-
-                if (!empty($permissions)) {
-                    $user->syncPermissions(
-                        $permissions
-                    );
-                }
+            if ($paid || ($pendingTrial && $plans->canStartTrial($user, $business->id))) {
+                $plans->activate($user, $business->id, $plan, ! $paid);
             }
+            session()->forget(['payment_done', 'paid_plan_id', 'paid_razorpay_payment_id', 'paid_name', 'paid_email']);
+        }
+
+        // Session kho gaya ho, par payment ho chuki ho to plan yahin chalu kar do
+        $unused = \App\Models\PlanPayment::query()->where('user_id', $user->id)
+            ->where('payment_status', 'success')->latest('id')->first();
+        if ($unused && ($plan = Plan::find($unused->plan_id)) && $plans->hasUnusedPayment($user, $plan)) {
+            $plans->activate($user, $business->id, $plan);
         }
 
         session()->forget([

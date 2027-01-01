@@ -27,3 +27,8 @@ Artisan::command('inspire', function () {
 
 Schedule::command('app:drive-scan-pdfs')->everyMinute();
 Schedule::command('app:drive-dispatch-pending')->everyMinute();
+
+// Khatam hue plan band karna. Pehle `php artisan app:expire-plans` se list dekhiye, phir .env me PLAN_EXPIRY_ENFORCE=true kariye.
+if (config('services.plans.enforce_expiry')) {
+    Schedule::command('app:expire-plans --apply')->dailyAt('01:30')->timezone('Asia/Kolkata')->withoutOverlapping();
+}

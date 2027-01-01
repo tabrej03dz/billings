@@ -61,25 +61,7 @@ class DemoRequestController extends Controller
 
         $demoRequest = DemoRequest::create($validated);
 
-        $mailBody =
-            "New Demo Request Aayi Hai\n\n" .
-            "Name: " . $demoRequest->name . "\n" .
-            "Mobile: " . $demoRequest->mobile . "\n" .
-            "City: " . ($demoRequest->city ?? 'N/A') . "\n" .
-            "Business Name: " . ($demoRequest->business_name ?? 'N/A') . "\n" .
-            "Message: " . ($demoRequest->message ?? 'N/A') . "\n";
-
-        $superAdminEmails = User::role('super admin')
-            ->whereNotNull('email')
-            ->pluck('email')
-            ->toArray();
-
-        if (!empty($superAdminEmails)) {
-            Mail::raw($mailBody, function ($message) use ($superAdminEmails) {
-                $message->to($superAdminEmails)
-                    ->subject('New Demo Request Received');
-            });
-        }
+        $this->tellAdmins($demoRequest);
 
         return redirect()
             ->to(url()->previous() . '#contact')
@@ -150,5 +132,50 @@ class DemoRequestController extends Controller
         ]);
 
         return back()->with('success', 'Status updated successfully.');
+    }
+
+    /** Website ke JS form. Body JSON hoti hai. */
+    public function lead(Request $request)
+    {
+        $data  = json_decode($request->getContent(), true) ?: [];
+        $clean = fn ($k, $max = 255) => mb_substr(trim(is_scalar($data[$k] ?? null) ? (string) $data[$k] : ''), 0, $max);
+        $phone = preg_replace('/\D/', '', $clean('phone', 20));
+
+        if (! preg_match('/^[6-9]\d{9}$/', $phone)) {
+            return response()->json(['ok' => false], 422);
+        }
+
+        $extra = [];
+        foreach (['type' => 'Dukaan ka type', 'plan' => 'Plan', 'call_time' => 'Call ka samay', 'now_using' => 'Abhi kya use', 'language' => 'Bhasha', 'form' => 'Form', 'page' => 'Page', 'utm_source' => 'Source', 'utm_campaign' => 'Campaign', 'gclid' => 'Google ad', 'fbclid' => 'Meta ad'] as $key => $label) {
+            if (($v = $clean($key, 200)) !== '') {
+                $extra[] = "$label: $v";
+            }
+        }
+
+        $lead = DemoRequest::create([
+            'name'          => $clean('name') ?: 'Website call request',
+            'mobile'        => $phone,
+            'business_name' => $clean('shop') ?: null,
+            'message'       => implode("\n", $extra),
+        ]);
+        $this->tellAdmins($lead);
+
+        return response()->json(['ok' => true]);
+    }
+
+    /** Mail na jaaye tab bhi lead save rahe aur customer ko error na dikhe. */
+    private function tellAdmins(DemoRequest $lead): void
+    {
+        try {
+            $to = User::role('super admin')->whereNotNull('email')->pluck('email')->all();
+            if ($to === []) {
+                return;
+            }
+            $body = "Nayi demo request\n\nName: {$lead->name}\nMobile: {$lead->mobile}\nCity: ".($lead->city ?? 'N/A')
+                ."\nBusiness: ".($lead->business_name ?? 'N/A')."\nMessage: ".($lead->message ?? 'N/A')."\n";
+            Mail::raw($body, fn ($m) => $m->to($to)->subject('New Demo Request Received'));
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 }

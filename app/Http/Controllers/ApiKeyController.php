@@ -106,6 +106,17 @@ class ApiKeyController extends Controller
             ?? null;
     }
 
+    private function mine($id): ApiKey
+    {
+        $user = auth()->user();
+
+        return ApiKey::withoutGlobalScopes()
+            ->when(! $user->isPlatformAdmin() && ! $user->hasRole('admin'), fn ($q) => $q->where(
+                fn ($w) => $w->where('user_id', $user->id)->orWhereIn('business_id', $user->businesses()->pluck('businesses.id'))
+            ))
+            ->findOrFail($id);
+    }
+
     private function validationRules()
     {
         return [
@@ -125,7 +136,7 @@ class ApiKeyController extends Controller
     {
         $query = ApiKey::withoutGlobalScopes();
 
-        if (!auth()->user()->hasAnyRole(['super_admin', 'admin'])) {
+        if (!auth()->user()->hasAnyRole([...\App\Models\User::PLATFORM_ROLES, 'admin'])) {
             $query->where('user_id', auth()->id());
         }
 
@@ -158,14 +169,14 @@ class ApiKeyController extends Controller
 
     public function edit($api_key)
     {
-        $apiKey = ApiKey::withoutGlobalScopes()->findOrFail($api_key);
+        $apiKey = $this->mine($api_key);
 
         return view('api_keys.edit', compact('apiKey'));
     }
 
     public function update(Request $request, $api_key)
     {
-        $apiKey = ApiKey::withoutGlobalScopes()->findOrFail($api_key);
+        $apiKey = $this->mine($api_key);
 
         $data = $request->validate($this->validationRules());
 
@@ -178,7 +189,7 @@ class ApiKeyController extends Controller
 
     public function destroy($api_key)
     {
-        $apiKey = ApiKey::withoutGlobalScopes()->findOrFail($api_key);
+        $apiKey = $this->mine($api_key);
 
         $apiKey->delete();
 
@@ -189,7 +200,7 @@ class ApiKeyController extends Controller
 
     public function show($api_key)
     {
-        $apiKey = ApiKey::withoutGlobalScopes()->findOrFail($api_key);
+        $apiKey = $this->mine($api_key);
 
         return view('api_keys.show', compact('apiKey'));
     }

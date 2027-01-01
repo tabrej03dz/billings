@@ -552,7 +552,7 @@ class BillRequestController extends Controller
                 $pdfUrl = Storage::disk('public')->url($invoice->pdf_url);
             } else {
                 // fallback: invoice show route
-                $pdfUrl = route('invoices.show', $invoice->id);
+                $pdfUrl = \Illuminate\Support\Facades\URL::signedRoute('invoices.show', ['invoice' => $invoice->id]);
             }
 
             $payload = [

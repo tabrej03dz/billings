@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 use Spatie\Permission\PermissionRegistrar;
+use App\Services\PlanActivationService;
 use Razorpay\Api\Api;
 
 class PlanPaymentController extends Controller
@@ -47,93 +48,44 @@ class PlanPaymentController extends Controller
             ]);
 
         } catch (\Throwable $e) {
+            report($e);
+
             return response()->json([
                 'status' => false,
                 'message' => 'Order create failed.',
-                'error' => $e->getMessage(),
             ], 500);
         }
     }
 
-    public function verifyPayment(Request $request)
+    public function verifyPayment(Request $request, PlanActivationService $plans)
     {
-        $request->validate([
+        $data = $request->validate([
             'plan_id' => 'required|exists:plans,id',
-            'razorpay_order_id' => 'required|string',
-            'razorpay_payment_id' => 'required|string',
-            'razorpay_signature' => 'required|string',
+            'razorpay_order_id' => 'required|string|max:60',
+            'razorpay_payment_id' => 'required|string|max:60',
+            'razorpay_signature' => 'required|string|max:200',
             'name' => 'nullable|string|max:255',
             'email' => 'nullable|email|max:255',
         ]);
 
-        $generatedSignature = hash_hmac(
-            'sha256',
-            $request->razorpay_order_id . '|' . $request->razorpay_payment_id,
-            config('services.razorpay.secret')
-        );
+        // Ye route login se pehle bhi khula hai, isliye token ho to user khud pehchanna padta hai
+        $user = auth('sanctum')->user();
+        $plan = Plan::findOrFail($data['plan_id']);
 
-        if (! hash_equals($generatedSignature, $request->razorpay_signature)) {
-            return response()->json([
-                'status' => false,
-                'message' => 'Payment verification failed.',
-            ], 400);
+        try {
+            $plans->recordRazorpayPayment($plan, $data['razorpay_order_id'], $data['razorpay_payment_id'], $data['razorpay_signature'], $user, $data['name'] ?? null, $data['email'] ?? null);
+        } catch (\RuntimeException $e) {
+            return response()->json(['status' => false, 'message' => $e->getMessage()], 400);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return response()->json(['status' => false, 'message' => 'Payment ki jaanch abhi nahi ho paayi. Dobara koshish kijiye.'], 502);
         }
 
-        $plan = Plan::with('permissions')->findOrFail($request->plan_id);
-
-        DB::transaction(function () use ($request, $plan) {
-
-            PlanPayment::updateOrCreate(
-                [
-                    'transaction_id' => $request->razorpay_payment_id,
-                ],
-                [
-                    'plan_id' => $plan->id,
-                    'user_id' => Auth::id(),
-                    'payment_status' => 'success',
-                    'payment_gateway' => 'razorpay',
-                    'payment_method' => 'online',
-                    'amount' => $plan->price,
-                    'name' => $request->name,
-                    'email' => $request->email,
-                    'gateway_response' => [
-                        'razorpay_order_id' => $request->razorpay_order_id,
-                        'razorpay_payment_id' => $request->razorpay_payment_id,
-                        'razorpay_signature' => $request->razorpay_signature,
-                    ],
-                ]
-            );
-
-            if (Auth::check()) {
-                $user = Auth::user();
-
-                $businessId = $user->current_business_id
-                    ?? $user->businesses()->pluck('businesses.id')->first();
-
-                if ($businessId) {
-                    UserPlan::where('business_id', $businessId)
-                        ->where('status', 1)
-                        ->update(['status' => 0]);
-
-                    UserPlan::create([
-                        'business_id' => $businessId,
-                        'user_id' => $user->id,
-                        'plan_id' => $plan->id,
-                        'start_date' => Carbon::today(),
-                        'expiry_date' => Carbon::today()->addDays((int) ($plan->duration_days ?? 30)),
-                        'status' => 1,
-                    ]);
-
-                    $permissions = $plan->permissions->pluck('name')->toArray();
-
-                    if (! empty($permissions)) {
-                        $user->syncPermissions($permissions);
-                    }
-
-                    app(PermissionRegistrar::class)->forgetCachedPermissions();
-                }
-            }
-        });
+        $businessId = $user ? ($user->current_business_id ?? $user->businesses()->value('businesses.id')) : null;
+        if ($user && $businessId) {
+            $plans->activate($user, (int) $businessId, $plan);
+        }
 
         return response()->json([
             'status' => true,
@@ -165,7 +117,7 @@ class PlanPaymentController extends Controller
         $userPlan = UserPlan::with('plan')
             ->where('business_id', $businessId)
             ->where('user_id', $user->id)
-            ->where('status', 1)
+            ->whereIn('status', ['active', 'trial'])
             ->latest()
             ->first();
 
